@@ -1,0 +1,10 @@
+build/
+dist/
+backups/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
