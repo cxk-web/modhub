@@ -25,9 +25,12 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAMES_JSON = os.path.join(ROOT, "games.json")
 SRC_DIR = os.path.join(ROOT, "src")
+ASSETS_DIR = os.path.join(ROOT, "assets")
 BUILD_DIR = os.path.join(ROOT, "build")
 DIST_DIR = os.path.join(ROOT, "dist")
 STUB_EXE = os.path.join(BUILD_DIR, "ModHub_stub.exe")
+RES_OBJ = os.path.join(BUILD_DIR, "modhub_res.o")
+RC_FILE = os.path.join(SRC_DIR, "modhub.rc")
 OUT_EXE = os.path.join(DIST_DIR, "ModHub.exe")
 SNAPSHOT_PY = os.path.join(ROOT, "tools", "snapshot.py")
 BUNDLE_MAGIC = b"MODHUB_BUNDLE_v1"
@@ -52,6 +55,17 @@ def find_gpp():
     raise RuntimeError("MinGW-w64 g++ not found. Checked D:\\Program Files\\mingw64\\bin\\g++.exe and PATH.")
 
 
+def find_windres(gpp: str):
+    candidates = [
+        os.path.join(os.path.dirname(gpp), "windres.exe"),
+        shutil.which("windres") or "",
+    ]
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return c
+    raise RuntimeError("MinGW-w64 windres.exe not found next to g++ or in PATH.")
+
+
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -72,7 +86,7 @@ def newest_mtime(paths) -> float:
         elif os.path.isdir(p):
             for dp, _, fns in os.walk(p):
                 for fn in fns:
-                    if fn.endswith((".h", ".hpp", ".c", ".cpp")):
+                    if fn.endswith((".h", ".hpp", ".c", ".cpp", ".rc", ".ico")):
                         latest = max(latest, os.path.getmtime(os.path.join(dp, fn)))
     return latest
 
@@ -198,15 +212,31 @@ def ensure_stub(gpp: str, force_rebuild: bool):
     need_build = force_rebuild or not os.path.isfile(STUB_EXE)
     reason = "--rebuild-stub" if force_rebuild else "stub missing"
     if not need_build:
-        src_t = newest_mtime([SRC_DIR])
+        src_t = newest_mtime([SRC_DIR, ASSETS_DIR])
         stub_t = os.path.getmtime(STUB_EXE)
         if src_t > stub_t + 0.5:
             need_build = True
-            reason = "ModHub src newer than stub"
+            reason = "ModHub src/assets newer than stub"
 
     if not need_build:
         print(f"[reuse-hub] ModHub_stub.exe ({os.path.getsize(STUB_EXE):,} B)")
         return
+
+    extra_objs = []
+    if os.path.isfile(RC_FILE):
+        windres = find_windres(gpp)
+        mingw_bin = os.path.dirname(gpp)
+        if mingw_bin and mingw_bin not in os.environ.get("PATH", ""):
+            os.environ["PATH"] = mingw_bin + os.pathsep + os.environ.get("PATH", "")
+        res_cmd = [
+            windres, "--use-temp-file",
+            "--preprocessor=gcc",
+            "--preprocessor-arg=-E", "--preprocessor-arg=-xc", "--preprocessor-arg=-DRC_INVOKED",
+            "-I", ROOT, "-O", "coff", RC_FILE, "-o", RES_OBJ,
+        ]
+        print("[build-hub] Compiling icon resource (src/modhub.rc)...")
+        run_cmd(res_cmd, ROOT)
+        extra_objs.append(RES_OBJ)
 
     cmd = [
         gpp,
@@ -214,6 +244,7 @@ def ensure_stub(gpp: str, force_rebuild: bool):
         "-mwindows", "-municode",
         "-o", STUB_EXE,
         os.path.join(SRC_DIR, "main.cpp"),
+    ] + extra_objs + [
         "-lgdiplus", "-lgdi32", "-luser32", "-lole32",
         "-lcomdlg32", "-lshell32", "-ladvapi32", "-lwinhttp",
         "-static-libgcc", "-static-libstdc++",
@@ -301,10 +332,10 @@ def check_fresh(cfg: dict) -> int:
     if not os.path.isfile(STUB_EXE):
         issues.append(f"stub missing: {STUB_EXE}")
     else:
-        src_t = newest_mtime([SRC_DIR])
+        src_t = newest_mtime([SRC_DIR, ASSETS_DIR])
         stub_t = os.path.getmtime(STUB_EXE)
         if src_t > stub_t + 0.5:
-            issues.append("ModHub src/ is newer than build/ModHub_stub.exe")
+            issues.append("ModHub src/assets is newer than build/ModHub_stub.exe")
 
     if not os.path.isfile(OUT_EXE):
         issues.append(f"bundle missing: {OUT_EXE}")

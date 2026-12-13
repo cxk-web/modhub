@@ -37,6 +37,8 @@ struct HitRect {
 class HubApp {
 public:
     HWND hwnd = nullptr;
+    HICON hIconBig = nullptr;
+    HICON hIconSm = nullptr;
     ULONG_PTR gdiplusToken = 0;
     HDC memDc = nullptr;
     HBITMAP dibBmp = nullptr;
@@ -133,10 +135,19 @@ public:
         SelectObject(memDc, dibBmp);
         ReleaseDC(nullptr, screenDc);
 
+        hIconBig = static_cast<HICON>(LoadImageW(
+            hInst, MAKEINTRESOURCEW(101), IMAGE_ICON,
+            GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR));
+        hIconSm = static_cast<HICON>(LoadImageW(
+            hInst, MAKEINTRESOURCEW(101), IMAGE_ICON,
+            GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
+
         WNDCLASSEXW wc{};
         wc.cbSize = sizeof(wc);
         wc.lpfnWndProc = WndProcStatic;
         wc.hInstance = hInst;
+        wc.hIcon = hIconBig;
+        wc.hIconSm = hIconSm;
         wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
         wc.lpszClassName = L"ModHubWindow";
         RegisterClassExW(&wc);
@@ -159,6 +170,9 @@ public:
             WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU,
             wx, wy, kWinW, kWinH, nullptr, nullptr, hInst, this);
         if (!hwnd) return false;
+
+        if (hIconBig) SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(hIconBig));
+        if (hIconSm)  SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hIconSm));
 
         ShowWindow(hwnd, SW_SHOW);
         UpdateWindow(hwnd);
@@ -200,6 +214,8 @@ public:
         }
         if (dibBmp) { DeleteObject(dibBmp); dibBmp = nullptr; }
         if (memDc) { DeleteDC(memDc); memDc = nullptr; }
+        if (hIconBig) { DestroyIcon(hIconBig); hIconBig = nullptr; }
+        if (hIconSm)  { DestroyIcon(hIconSm);  hIconSm = nullptr; }
         delete fontTitle; fontTitle = nullptr;
         delete fontCard;  fontCard = nullptr;
         delete fontBody;  fontBody = nullptr;
