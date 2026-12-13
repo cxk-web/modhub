@@ -4,7 +4,7 @@
 
 #### 单文件多游戏暗色玻璃修改器聚合大厅 — 启动自动检测更新，一键注入热重载
 
-[![Version](https://img.shields.io/badge/Version-v1.1.0-3B82F6?style=for-the-badge)](https://github.com/cxk-web/modhub/releases)
+[![Version](https://img.shields.io/badge/Version-v1.2.0-3B82F6?style=for-the-badge)](https://github.com/cxk-web/modhub/releases)
 [![Games](https://img.shields.io/badge/Games-3_Bundled-10B981?style=for-the-badge)](#-收录游戏)
 [![Auto Update](https://img.shields.io/badge/Auto--Update-Built--in-8B5CF6?style=for-the-badge)](#-软件内自动更新)
 
@@ -23,9 +23,9 @@
 
 | 游戏 | 引擎 | 内置修改器版本 | 核心能力 | 独立仓库 |
 |---|---|---|---|---|
-| 🎯 **DEAD SECTOR Demo** | UE5 | `v1.5.5 (CL-16282)` | 三套独立 ESP · 物理弹道自瞄/子追 · 33 战地升级 · 45 枪械库 · 技能无 CD · 空投召唤 | [dead-sector-mod](https://github.com/cxk-web/dead-sector-mod) |
-| 🧟 **Mortuus Demo** | Unity IL2CPP | `v3.5.3` | 真 3D 方框 ESP · 自瞄/子追 · 78 强化牌 · 联机房主防护 · 第三视角 · 无尽波次 | [mortuus-mod](https://github.com/cxk-web/mortuus-mod) |
-| 🚀 **Deadzone Rogue 2 Demo** | UE5 | `v1.0.5` | 独立内置载荷 · 一键注入热重载与精准安全卸载 | — |
+| 🎯 **DEAD SECTOR Demo** | UE5 | `v1.6.0 (CL-16282)` | 四套 ESP/骨架/视线 · 弹道自瞄/子追 · 传送书签/闪现 · 吸怪/子弹时间 · 33 升级/45 枪 · 队友支援 | [dead-sector-mod](https://github.com/cxk-web/dead-sector-mod) |
+| 🧟 **Mortuus Demo** | Unity IL2CPP | `v3.6.1` | 3D/世界 ESP · 自瞄/子追 · 78 牌/奇迹枪/主动 Buff · 吸怪/隐身 · 机动/传送/直通 Boss · 联机防护/第三人称 | [mortuus-mod](https://github.com/cxk-web/mortuus-mod) |
+| 🚀 **Deadzone Rogue 2 Demo** | UE5 | `v1.0.5` | 双独立 ESP · 自瞄/静默子追 · 四大奖励 · 武器/护甲自定义 · 护盾 · 9 元素伤害 | — |
 
 ---
 
