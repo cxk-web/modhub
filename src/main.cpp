@@ -44,7 +44,7 @@ static std::wstring QuoteArgIfNeeded(const std::wstring& s) {
 
 static int RunCliMode(int argc, wchar_t** argv, const std::vector<GameEntry>& games, const BundleMeta& meta,
                       bool modeList, bool modeCheckUpdate, bool modeAuto, const std::wstring& targetGame,
-                      const std::wstring& ejectTarget, const std::wstring& launchPath,
+                      const std::wstring& ejectTarget,
                       const std::wstring& overrideDll, bool elevatedFlag) {
     EnsureCliConsole();
 
@@ -139,19 +139,6 @@ static int RunCliMode(int argc, wchar_t** argv, const std::vector<GameEntry>& ga
     for (const GameEntry* gp : targets) {
         const GameEntry& g = *gp;
         DWORD pid = FindGamePid(g.exeName.c_str());
-        if (!pid && !launchPath.empty()) {
-            DWORD lerr = 0;
-            CliPrint("[*] Launching %s...", WideToUtf8(launchPath).c_str());
-            if (LaunchGameExe(g, launchPath, &lerr)) {
-                for (int i = 0; i < 120 && !pid; ++i) { Sleep(500); pid = FindGamePid(g.exeName.c_str()); }
-                if (pid) {
-                    for (int i = 0; i < 60 && !IsGameWindowReady(pid, g); ++i) Sleep(400);
-                    Sleep(2500);
-                }
-            } else {
-                CliPrint("[!] Launch failed err=%lu", (unsigned long)lerr);
-            }
-        }
         if (!pid) {
             CliPrint("[!] %s (%s) is not running", WideToUtf8(g.id).c_str(), WideToUtf8(g.exeName).c_str());
             ++failures;
@@ -202,7 +189,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
 
     bool modeList = false, modeCheckUpdate = false, modeAuto = false, modeHelp = false;
     bool reexec = false, noReexec = false, elevatedFlag = false;
-    std::wstring targetGame, ejectTarget, launchPath, overrideDll, originExe, overrideRepo;
+    std::wstring targetGame, ejectTarget, overrideDll, originExe, overrideRepo;
 
     for (int i = 1; i < argc; ++i) {
         if (_wcsicmp(argv[i], L"--list") == 0) modeList = true;
@@ -219,7 +206,6 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
             if (i + 1 < argc && argv[i + 1][0] != L'-') ejectTarget = argv[++i];
             else ejectTarget = L"all";
         }
-        else if (_wcsicmp(argv[i], L"--launch") == 0 && i + 1 < argc) launchPath = argv[++i];
         else if (_wcsicmp(argv[i], L"--dll") == 0 && i + 1 < argc) overrideDll = argv[++i];
     }
 
@@ -230,7 +216,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
         CliPrint("  ModHub.exe --list                       List embedded games & status");
         CliPrint("  ModHub.exe --check-update               Check GitHub Releases for latest version");
         CliPrint("  ModHub.exe --auto                       Auto-inject running supported games");
-        CliPrint("  ModHub.exe --game <id> [--launch <exe>] Inject specific game (deadsector|mortuus)");
+        CliPrint("  ModHub.exe --game <id>                  Inject specific running game (deadsector|mortuus|deadzone)");
         CliPrint("  ModHub.exe --eject [id|all]             Safely unload injected mod(s)");
         if (argv) LocalFree(argv);
         return 0;
@@ -264,7 +250,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
         }
         if (!overrideRepo.empty()) meta.updateRepo = overrideRepo;
         int rc = RunCliMode(argc, argv, games, meta, modeList, modeCheckUpdate, modeAuto, targetGame,
-                            ejectTarget, launchPath, overrideDll, elevatedFlag);
+                            ejectTarget, overrideDll, elevatedFlag);
         if (argv) LocalFree(argv);
         return rc;
     }

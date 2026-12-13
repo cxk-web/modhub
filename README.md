@@ -4,7 +4,7 @@
 
 #### 单文件多游戏暗色玻璃修改器聚合大厅 — 启动自动检测更新，一键注入热重载
 
-[![Version](https://img.shields.io/badge/Version-v1.3.0-3B82F6?style=for-the-badge)](https://github.com/cxk-web/modhub/releases)
+[![Version](https://img.shields.io/badge/Version-v1.3.1-3B82F6?style=for-the-badge)](https://github.com/cxk-web/modhub/releases)
 [![Games](https://img.shields.io/badge/Games-3_Bundled-10B981?style=for-the-badge)](#-收录游戏)
 [![Auto Update](https://img.shields.io/badge/Auto--Update-Built--in-8B5CF6?style=for-the-badge)](#-软件内自动更新)
 
@@ -23,8 +23,8 @@
 
 | 游戏 | 引擎 | 内置修改器版本 | 核心能力 | 独立仓库 |
 |---|---|---|---|---|
-| 🎯 **DEAD SECTOR Demo** | UE5 | `v1.8.0 (CL-16282)` | 四套 ESP/骨架/视线 · 弹道自瞄/子追 · 深度改装/元素/枪匠/8 槽 · 传送/吸怪 · 全队无敌发枪/房主守护 | [dead-sector-mod](https://github.com/cxk-web/dead-sector-mod) |
-| 🧟 **Mortuus Demo** | Unity IL2CPP | `v3.7.0` | 3D/世界 ESP · 2D 雷达/准星 · 360°自瞄/子追 · 78 牌/奇迹枪/Buff · 吸怪/隐身/体型 · 去雾天气/自由视角/变速 · 联机点名/换装/第三人称 | [mortuus-mod](https://github.com/cxk-web/mortuus-mod) |
+| 🎯 **DEAD SECTOR Demo** | UE5 | `v1.8.1 (CL-16282)` | 四套 ESP/骨架/视线 · 弹道自瞄/子追 · 深度改装/元素/枪匠/8 槽 · 传送/吸怪 · 全队无敌发枪/房主守护 | [dead-sector-mod](https://github.com/cxk-web/dead-sector-mod) |
+| 🧟 **Mortuus Demo** | Unity IL2CPP | `v3.7.1` | 3D/世界 ESP · 2D 雷达/准星 · 360°自瞄/子追 · 78 牌/奇迹枪/Buff · 吸怪/隐身/体型 · 去雾天气/自由视角/变速 · 联机点名/换装/第三人称 | [mortuus-mod](https://github.com/cxk-web/mortuus-mod) |
 | 🚀 **Deadzone Rogue 2 Demo** | UE5 | `v1.0.5` | 双独立 ESP · 自瞄/静默子追 · 四大奖励 · 武器/护甲自定义 · 护盾 · 9 元素伤害 | — |
 
 ---
@@ -34,7 +34,7 @@
 1. 前往右侧 [**Releases**](https://github.com/cxk-web/modhub/releases) 下载单文件 **`ModHub.exe`**（仅需这一个文件，放到任意目录即可）。
 2. 双击运行 `ModHub.exe` 打开暗色玻璃桌面大厅：
    - **已启动游戏**：直接点对应卡片的「一键注入」或右侧「智能一键注入运行中游戏」；
-   - **未启动游戏**：可点「设置游戏路径」记住游戏 `.exe` 后直接「启动并注入」，或打开「后台自动守候注入」自动等待游戏就绪后注入。
+   - **未启动游戏**：打开右侧「后台自动守候注入」，启动游戏后窗口就绪自动注入。
 3. 进游戏后按 **`INSERT`** 开关修改器菜单，按 **`END`** 安全卸载并还原全部修改。
 
 > 以后只要有新版本发布，打开 `ModHub.exe` 会自动弹窗提醒，点「是」即可在软件内完成下载、校验、覆盖原文件并无缝重启。

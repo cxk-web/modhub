@@ -2,7 +2,6 @@
 #include "hub_bundle.h"
 #include <tlhelp32.h>
 #include <shellapi.h>
-#include <commdlg.h>
 
 namespace modhub {
 
@@ -315,57 +314,6 @@ inline bool OpenConfigFolder(const GameEntry& g) {
     CreateDirectoryW(dir.c_str(), nullptr);
     HINSTANCE res = ShellExecuteW(nullptr, L"explore", dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     return reinterpret_cast<INT_PTR>(res) > 32;
-}
-
-inline bool BrowseForGameExe(HWND owner, const GameEntry& g, std::wstring& outPath) {
-    wchar_t fileBuf[MAX_PATH]{};
-    if (!outPath.empty() && outPath.size() < MAX_PATH) {
-        wcsncpy(fileBuf, outPath.c_str(), MAX_PATH - 1);
-    } else if (!g.exeName.empty() && g.exeName.size() < MAX_PATH) {
-        wcsncpy(fileBuf, g.exeName.c_str(), MAX_PATH - 1);
-    }
-    wchar_t filter[256]{};
-    int pos = swprintf(filter, 128, L"Game Executable (*.exe)");
-    filter[pos + 1] = L'*'; filter[pos + 2] = L'.'; filter[pos + 3] = L'e';
-    filter[pos + 4] = L'x'; filter[pos + 5] = L'e'; filter[pos + 6] = L'\0';
-    filter[pos + 7] = L'\0';
-
-    OPENFILENAMEW ofn{};
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = owner;
-    ofn.lpstrFilter = filter;
-    ofn.lpstrFile = fileBuf;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-    if (GetOpenFileNameW(&ofn)) {
-        outPath = fileBuf;
-        return true;
-    }
-    return false;
-}
-
-inline bool LaunchGameExe(const GameEntry& g, const std::wstring& exePath, DWORD* outErr) {
-    if (outErr) *outErr = 0;
-    if (exePath.empty()) return false;
-    std::wstring dir = GetDirOfPath(exePath);
-    std::wstring cmd = L"\"" + exePath + L"\"";
-    if (!g.launchArgs.empty()) {
-        cmd += L" ";
-        cmd += g.launchArgs;
-    }
-    std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
-    cmdBuf.push_back(L'\0');
-    STARTUPINFOW si{};
-    si.cb = sizeof(si);
-    PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(exePath.c_str(), cmdBuf.data(), nullptr, nullptr, FALSE,
-                        0, nullptr, dir.c_str(), &si, &pi)) {
-        if (outErr) *outErr = GetLastError();
-        return false;
-    }
-    CloseHandle(pi.hThread);
-    CloseHandle(pi.hProcess);
-    return true;
 }
 
 } // namespace modhub

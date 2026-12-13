@@ -1,7 +1,6 @@
 #pragma once
 #include "hub_types.h"
 #include <cstdio>
-#include <map>
 
 namespace modhub {
 
@@ -10,7 +9,6 @@ struct HubConfig {
     bool autoWatch = false;
     int  winX = -99999;
     int  winY = -99999;
-    std::map<std::wstring, std::wstring> gamePaths;
 };
 
 inline const wchar_t* T(int lang, const wchar_t* sc, const wchar_t* tc, const wchar_t* en) {
@@ -54,10 +52,6 @@ inline void LoadHubConfig(HubConfig& cfg) {
             cfg.winX = atoi(v.c_str());
         } else if (k == "winY") {
             cfg.winY = atoi(v.c_str());
-        } else if (k.rfind("path_", 0) == 0 && k.size() > 5) {
-            std::wstring id = Utf8ToWide(k.substr(5));
-            std::wstring gp = Utf8ToWide(v);
-            if (!id.empty() && !gp.empty()) cfg.gamePaths[id] = gp;
         }
     }
     fclose(f);
@@ -73,10 +67,6 @@ inline void SaveHubConfig(const HubConfig& cfg) {
     if (cfg.winX > -50000 && cfg.winY > -50000) {
         fprintf(f, "winX=%d\n", cfg.winX);
         fprintf(f, "winY=%d\n", cfg.winY);
-    }
-    for (const auto& kv : cfg.gamePaths) {
-        if (kv.first.empty() || kv.second.empty()) continue;
-        fprintf(f, "path_%s=%s\n", WideToUtf8(kv.first).c_str(), WideToUtf8(kv.second).c_str());
     }
     fclose(f);
 }

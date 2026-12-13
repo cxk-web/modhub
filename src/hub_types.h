@@ -79,7 +79,6 @@ struct GameRuntimeState {
     DWORD        suppressedAutoPid = 0; // Do not auto-reinject this PID after manual unload
     DWORD        lastSeenPid = 0;
     ULONGLONG    windowReadyTick = 0;
-    std::wstring customExePath;
 };
 
 struct HubLogEntry {

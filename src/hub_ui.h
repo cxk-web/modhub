@@ -29,8 +29,8 @@ static constexpr int kWinH = kPanelH + kShadowPad * 2;
 
 struct HitRect {
     RectF r;
-    int   action = 0; // 1=close,2=min,3=lang0,4=lang1,5=lang2, 10=smartInj,11=autoWatch,12=unloadAll,13=clearLog,14=elevate
-                      // 100+idx=primary, 200+idx=unload, 300+idx=config, 400+idx=browse
+    int   action = 0; // 1=close,2=min,3=lang0,4=lang1,5=lang2, 10=smartInj,11=autoWatch,12=unloadAll,13=clearLog,14=elevate,15=update
+                      // 100+idx=primary, 200+idx=unload, 300+idx=config
     bool  enabled = true;
 };
 
@@ -116,10 +116,6 @@ public:
         LoadHubConfig(cfg);
         LoadBundleManifest(games, meta);
         states.resize(games.size());
-        for (size_t i = 0; i < games.size(); ++i) {
-            auto it = cfg.gamePaths.find(games[i].id);
-            if (it != cfg.gamePaths.end()) states[i].customExePath = it->second;
-        }
 
         // Create 32bpp top-down DIB
         HDC screenDc = GetDC(nullptr);
@@ -397,56 +393,6 @@ public:
         }).detach();
     }
 
-    void StartLaunchAndWaitWorker(size_t idx, const std::wstring& exePath) {
-        if (idx >= games.size()) return;
-        GameEntry g = games[idx];
-        {
-            std::lock_guard<std::mutex> lk(mu);
-            if (states[idx].busy) return;
-            states[idx].busy = true;
-        }
-        if (hwnd) PostMessageW(hwnd, WM_APP_REFRESH, 0, 0);
-
-        std::thread([this, idx, g, exePath]() {
-            DWORD err = 0;
-            if (!LaunchGameExe(g, exePath, &err)) {
-                wchar_t msg[256]{};
-                swprintf(msg, 256,
-                         Tr(L"启动 %ls 失败 (err=%lu)", L"啟動 %ls 失敗 (err=%lu)", L"Failed to launch %ls (err=%lu)"),
-                         g.DisplayName(cfg.uiLang).c_str(), (unsigned long)err);
-                AddLog(3, msg);
-                std::lock_guard<std::mutex> lk(mu);
-                states[idx].busy = false;
-                if (hwnd) PostMessageW(hwnd, WM_APP_REFRESH, 0, 0);
-                return;
-            }
-            AddLog(0, g.DisplayName(cfg.uiLang) + L": " +
-                      Tr(L"已启动游戏，等待主窗口就绪后自动注入...", L"已啟動遊戲，等待主視窗就緒後自動注入...", L"Launched game, waiting for window to inject..."));
-
-            DWORD pid = 0;
-            for (int i = 0; i < 120 && !shuttingDown.load() && !pid; ++i) {
-                Sleep(500);
-                pid = FindGamePid(g.exeName.c_str());
-            }
-            if (pid) {
-                for (int i = 0; i < 60 && !shuttingDown.load() && !IsGameWindowReady(pid, g); ++i) Sleep(400);
-                Sleep(2500);
-            }
-            if (shuttingDown.load()) return;
-
-            {
-                std::lock_guard<std::mutex> lk(mu);
-                states[idx].busy = false;
-            }
-            if (pid) StartInjectWorker(idx, false);
-            else {
-                AddLog(2, g.DisplayName(cfg.uiLang) + L": " +
-                          Tr(L"等待游戏进程超时", L"等待遊戲進程逾時", L"Timed out waiting for game process"));
-                if (hwnd) PostMessageW(hwnd, WM_APP_REFRESH, 0, 0);
-            }
-        }).detach();
-    }
-
     void HandleAction(int act) {
         if (act == 1) { PostMessageW(hwnd, WM_CLOSE, 0, 0); return; }
         if (act == 2) { ShowWindow(hwnd, SW_MINIMIZE); return; }
@@ -518,21 +464,10 @@ public:
             if (pid) {
                 StartInjectWorker(idx, false);
             } else {
-                std::wstring p;
-                { std::lock_guard<std::mutex> lk(mu); p = states[idx].customExePath; }
-                if (p.empty() || GetFileAttributesW(p.c_str()) == INVALID_FILE_ATTRIBUTES) {
-                    if (BrowseForGameExe(hwnd, games[idx], p)) {
-                        {
-                            std::lock_guard<std::mutex> lk(mu);
-                            states[idx].customExePath = p;
-                        }
-                        cfg.gamePaths[games[idx].id] = p;
-                        SaveHubConfig(cfg);
-                        StartLaunchAndWaitWorker(idx, p);
-                    }
-                } else {
-                    StartLaunchAndWaitWorker(idx, p);
-                }
+                AddLog(2, games[idx].DisplayName(cfg.uiLang) + L": " +
+                          Tr(L"游戏未运行，请先启动游戏后再注入（或开启「后台自动守候」）",
+                             L"遊戲未運行，請先啟動遊戲後再注入（或開啟「背景自動守候」）",
+                             L"Game is not running; launch the game first or enable Auto-Watch"));
             }
             return;
         }
@@ -546,22 +481,6 @@ public:
                 OpenConfigFolder(games[idx]);
                 AddLog(0, games[idx].DisplayName(cfg.uiLang) + L": " +
                           Tr(L"已打开独立配置目录", L"已開啟獨立設定目錄", L"Opened config folder"));
-            }
-            return;
-        }
-        if (act >= 400 && act < 500) {
-            size_t idx = (size_t)(act - 400);
-            if (idx < games.size()) {
-                std::wstring p;
-                { std::lock_guard<std::mutex> lk(mu); p = states[idx].customExePath; }
-                if (BrowseForGameExe(hwnd, games[idx], p)) {
-                    { std::lock_guard<std::mutex> lk(mu); states[idx].customExePath = p; }
-                    cfg.gamePaths[games[idx].id] = p;
-                    SaveHubConfig(cfg);
-                    AddLog(1, games[idx].DisplayName(cfg.uiLang) + L": " +
-                              Tr(L"已保存游戏启动路径", L"已儲存遊戲啟動路徑", L"Saved game executable path"));
-                    Render();
-                }
             }
             return;
         }
@@ -860,10 +779,9 @@ public:
                         Color(255, 224, 228, 246), fontSmall,
                         StringAlignmentNear, StringAlignmentCenter, true);
 
-            // Row 4: Action buttons
+            // Row 4: Action buttons (3 balanced buttons: Inject/Reload, Unload, Config Dir)
             const float by = cy + 134.f;
             const float bh = 40.f;
-            bool hasPath = !st.customExePath.empty() && GetFileAttributesW(st.customExePath.c_str()) != INVALID_FILE_ATTRIBUTES;
 
             const wchar_t* priLabel = nullptr;
             Color priBase, priHover, priBorder;
@@ -877,36 +795,23 @@ public:
                 priBase = Color(255, 122, 92, 238);
                 priHover = Color(255, 144, 114, 255);
                 priBorder = Color(220, 186, 166, 255);
-            } else if (hasPath) {
-                priLabel = Tr(L"启动并注入", L"啟動並注入", L"Launch & Inject");
-                priBase = Color(255, 58, 48, 108);
-                priHover = Color(255, 78, 66, 142);
-                priBorder = Color(150, 139, 108, 255);
             } else {
-                priLabel = Tr(L"选路径并启动", L"選路徑並啟動", L"Locate & Launch");
-                priBase = Color(255, 44, 40, 74);
-                priHover = Color(255, 62, 56, 104);
-                priBorder = Color(130, 139, 108, 255);
+                priLabel = Tr(L"等待游戏启动", L"等待遊戲啟動", L"Waiting for Game");
+                priBase = Color(255, 36, 38, 46);
+                priHover = Color(255, 36, 38, 46);
+                priBorder = Color(90, 95, 102, 120);
             }
 
-            DrawButton(g, leftX + 16.f, by, 156.f, bh, priLabel, 100 + (int)i, !st.busy,
+            DrawButton(g, leftX + 16.f, by, 224.f, bh, priLabel, 100 + (int)i, st.pid != 0 && !st.busy,
                        priBase, priHover, priBorder);
 
-            DrawButton(g, leftX + 182.f, by, 104.f, bh,
+            DrawButton(g, leftX + 252.f, by, 142.f, bh,
                        Tr(L"安全卸载", L"安全卸載", L"Unload"), 200 + (int)i, st.injected && !st.busy,
                        Color(255, 104, 38, 52), Color(255, 140, 48, 66), Color(180, 235, 105, 125));
 
-            DrawButton(g, leftX + 296.f, by, 114.f, bh,
+            DrawButton(g, leftX + 406.f, by, 154.f, bh,
                        Tr(L"配置目录", L"設定目錄", L"Config Dir"), 300 + (int)i, true,
                        Color(255, 34, 38, 54), Color(255, 48, 54, 76), Color(110, 130, 140, 175));
-
-            DrawButton(g, leftX + 420.f, by, 140.f, bh,
-                       hasPath ? Tr(L"修改路径 ✓", L"修改路徑 ✓", L"Path Set ✓")
-                               : Tr(L"设置游戏路径", L"設定遊戲路徑", L"Set Game Path"),
-                       400 + (int)i, true,
-                       Color(255, 34, 38, 54), Color(255, 48, 54, 76),
-                       hasPath ? Color(140, 56, 229, 139) : Color(110, 130, 140, 175),
-                       hasPath ? Color(255, 145, 245, 190) : Color(255, 226, 228, 244));
         }
         g.ResetClip();
 

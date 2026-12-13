@@ -1,6 +1,6 @@
 {
   "hubName": "ModHub",
-  "hubVersion": "1.3.0",
+  "hubVersion": "1.3.1",
   "updateRepo": "cxk-web/modhub",
   "updateAsset": "ModHub.exe",
   "games": [
@@ -10,7 +10,7 @@
       "name_tc": "DEAD SECTOR Demo",
       "name_en": "DEAD SECTOR Demo",
       "modName": "DeadSectorMod",
-      "version": "v1.8.0 (CL-16282)",
+      "version": "v1.8.1 (CL-16282)",
       "engine": "UE5",
       "exeName": "DeadSectorDemo-Win64-Shipping.exe",
       "windowClass": "UnrealWindow",
@@ -56,7 +56,7 @@
       "name_tc": "Mortuus Demo",
       "name_en": "Mortuus Demo",
       "modName": "MortuusMod",
-      "version": "v3.7.0",
+      "version": "v3.7.1",
       "engine": "Unity IL2CPP",
       "exeName": "Mortuus.exe",
       "windowClass": "UnityWndClass",
