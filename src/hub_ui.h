@@ -98,6 +98,11 @@ public:
         if (hwnd) PostMessageW(hwnd, WM_APP_REFRESH, 0, 0);
     }
 
+    void PersistPreferences() {
+        if (!SaveHubConfig(cfg))
+            AddLog(2, Tr(L"大厅设置或备份未能保存", L"大廳設定或備份未能儲存", L"Could not save preferences or backup"));
+    }
+
     bool Init(HINSTANCE hInst) {
         typedef HANDLE(WINAPI* pfnSetCtx)(HANDLE);
         auto setCtx = reinterpret_cast<pfnSetCtx>(
@@ -149,15 +154,24 @@ public:
         RegisterClassExW(&wc);
 
         int wx = cfg.winX, wy = cfg.winY;
-        int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
-        int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-        int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-        int vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-        if (wx < vx - 200 || wx > vx + vw - 160 || wy < vy - 40 || wy > vy + vh - 120) {
-            int sw = GetSystemMetrics(SM_CXSCREEN);
-            int sh = GetSystemMetrics(SM_CYSCREEN);
-            wx = (sw - kWinW) / 2;
-            wy = (sh - kWinH) / 2;
+        // Keep a usable part of the draggable title on a real monitor.
+        bool visible = false;
+        if (wx >= INT_MIN + kWinW && wx <= INT_MAX - kWinW &&
+            wy >= INT_MIN + kWinH && wy <= INT_MAX - kWinH) {
+            RECT title{wx + kShadowPad, wy + kShadowPad, wx + kShadowPad + 540, wy + kShadowPad + 60};
+            MONITORINFO info{};
+            info.cbSize = sizeof(MONITORINFO);
+            RECT overlap{};
+            HMONITOR monitor = MonitorFromRect(&title, MONITOR_DEFAULTTONULL);
+            visible = monitor && GetMonitorInfoW(monitor, &info) &&
+                      IntersectRect(&overlap, &title, &info.rcWork) &&
+                      overlap.right - overlap.left >= 160 && overlap.bottom - overlap.top >= 32;
+        }
+        if (!visible) {
+            RECT work{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+            SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+            wx = work.left + (std::max)(0L, (work.right - work.left - kWinW) / 2);
+            wy = work.top + (std::max)(0L, (work.bottom - work.top - kWinH) / 2);
         }
 
         hwnd = CreateWindowExW(
@@ -200,10 +214,10 @@ public:
         if (hwnd) {
             KillTimer(hwnd, kTimerPoll);
             RECT wr{};
-            if (GetWindowRect(hwnd, &wr)) {
+            if (!IsIconic(hwnd) && GetWindowRect(hwnd, &wr)) {
                 cfg.winX = wr.left;
                 cfg.winY = wr.top;
-                SaveHubConfig(cfg);
+                PersistPreferences();
             }
             DestroyWindow(hwnd);
             hwnd = nullptr;
@@ -229,7 +243,7 @@ public:
         {
             std::lock_guard<std::mutex> lk(mu);
             for (size_t i = 0; i < games.size(); ++i) {
-                DWORD pid = FindGamePid(games[i].exeName.c_str());
+                DWORD pid = FindGamePid(games[i].exeName.c_str(), games[i].windowClass.c_str());
                 bool inj = (pid != 0) && IsModInjected(games[i]);
                 bool winOk = (pid != 0) && IsGameWindowReady(pid, games[i]);
                 auto& st = states[i];
@@ -284,7 +298,7 @@ public:
         if (hwnd) PostMessageW(hwnd, WM_APP_REFRESH, 0, 0);
 
         std::thread([this, idx, g, fromAutoWatch]() {
-            DWORD pid = FindGamePid(g.exeName.c_str());
+            DWORD pid = FindGamePid(g.exeName.c_str(), g.windowClass.c_str());
             if (!pid) {
                 AddLog(2, g.DisplayName(cfg.uiLang) + L": " +
                           Tr(L"未检测到运行中的游戏进程", L"未偵測到運行中的遊戲進程", L"Game process not running"));
@@ -349,7 +363,7 @@ public:
             {
                 std::lock_guard<std::mutex> lk(mu);
                 states[idx].busy = false;
-                states[idx].pid = FindGamePid(g.exeName.c_str());
+                states[idx].pid = FindGamePid(g.exeName.c_str(), g.windowClass.c_str());
                 states[idx].injected = (states[idx].pid != 0) && IsModInjected(g);
             }
             if (hwnd) PostMessageW(hwnd, WM_APP_REFRESH, 0, 0);
@@ -386,7 +400,7 @@ public:
             {
                 std::lock_guard<std::mutex> lk(mu);
                 states[idx].busy = false;
-                states[idx].pid = FindGamePid(g.exeName.c_str());
+                states[idx].pid = FindGamePid(g.exeName.c_str(), g.windowClass.c_str());
                 states[idx].injected = (states[idx].pid != 0) && IsModInjected(g);
             }
             if (hwnd) PostMessageW(hwnd, WM_APP_REFRESH, 0, 0);
@@ -398,14 +412,14 @@ public:
         if (act == 2) { ShowWindow(hwnd, SW_MINIMIZE); return; }
         if (act >= 3 && act <= 5) {
             cfg.uiLang = act - 3;
-            SaveHubConfig(cfg);
+            PersistPreferences();
             Render();
             return;
         }
         if (act == 10) { // Smart inject all running games
             bool anyFound = false;
             for (size_t i = 0; i < games.size(); ++i) {
-                DWORD pid = FindGamePid(games[i].exeName.c_str());
+                DWORD pid = FindGamePid(games[i].exeName.c_str(), games[i].windowClass.c_str());
                 if (pid) {
                     anyFound = true;
                     StartInjectWorker(i, false);
@@ -420,7 +434,7 @@ public:
         }
         if (act == 11) { // Toggle Auto-Watch
             cfg.autoWatch = !cfg.autoWatch;
-            SaveHubConfig(cfg);
+            PersistPreferences();
             AddLog(0, cfg.autoWatch
                       ? Tr(L"已开启后台自动守候：检测到游戏启动后自动注入",
                            L"已開啟背景自動守候：偵測到遊戲啟動後自動注入",
@@ -460,7 +474,7 @@ public:
         if (act >= 100 && act < 200) {
             size_t idx = (size_t)(act - 100);
             if (idx >= games.size()) return;
-            DWORD pid = FindGamePid(games[idx].exeName.c_str());
+            DWORD pid = FindGamePid(games[idx].exeName.c_str(), games[idx].windowClass.c_str());
             if (pid) {
                 StartInjectWorker(idx, false);
             } else {
@@ -531,7 +545,10 @@ public:
                     int action, bool enabled, Color baseFill, Color hoverFill, Color borderCol,
                     Color textCol = Color(255, 255, 255, 255), Font* f = nullptr) {
         if (!f) f = fontBody;
-        hits.push_back(HitRect{ RectF(x, y, w, h), action, enabled });
+        RectF visible(x, y, w, h);
+        RectF clip;
+        if (g.GetVisibleClipBounds(&clip) == Ok && visible.Intersect(clip))
+            hits.push_back(HitRect{ visible, action, enabled });
         bool hov = enabled && (hoverAction == action);
         bool prs = enabled && (pressAction == action);
 
@@ -940,8 +957,8 @@ public:
 
     int HitTestAction(int x, int y) const {
         for (auto it = hits.rbegin(); it != hits.rend(); ++it) {
-            if (x >= it->r.X && x <= it->r.X + it->r.Width &&
-                y >= it->r.Y && y <= it->r.Y + it->r.Height) {
+            if (x >= it->r.X && x < it->r.X + it->r.Width &&
+                y >= it->r.Y && y < it->r.Y + it->r.Height) {
                 return it->enabled ? it->action : 0;
             }
         }
@@ -1185,7 +1202,22 @@ public:
                 return 0;
             }
 
+            case WM_CAPTURECHANGED:
+                if (dragging || pressAction) {
+                    dragging = false;
+                    pressAction = hoverAction = 0;
+                    Render();
+                }
+                return 0;
+            case WM_MOUSELEAVE:
+                if (hoverAction) {
+                    hoverAction = 0;
+                    Render();
+                }
+                return 0;
             case WM_MOUSEMOVE: {
+                TRACKMOUSEEVENT tracking{ sizeof(TRACKMOUSEEVENT), TME_LEAVE, h, 0 };
+                TrackMouseEvent(&tracking);
                 int x = (short)LOWORD(lp), y = (short)HIWORD(lp);
                 if (dragging) {
                     POINT cur{};
@@ -1228,7 +1260,7 @@ public:
                     RECT wr{};
                     if (GetWindowRect(h, &wr)) {
                         cfg.winX = wr.left; cfg.winY = wr.top;
-                        SaveHubConfig(cfg);
+                        PersistPreferences();
                     }
                     return 0;
                 }
@@ -1248,6 +1280,13 @@ public:
                     short delta = GET_WHEEL_DELTA_WPARAM(wp);
                     scrollY -= (float)delta * 0.45f;
                     scrollY = std::max(0.f, std::min(maxScrollY, scrollY));
+                    // Rebuild clipped rectangles before testing the stationary cursor.
+                    Render();
+                    POINT cursor{ (short)LOWORD(lp), (short)HIWORD(lp) };
+                    if (!ScreenToClient(h, &cursor)) return 0;
+                    int nextHover = HitTestAction(cursor.x, cursor.y);
+                    if (nextHover == hoverAction) return 0;
+                    hoverAction = nextHover;
                     Render();
                 }
                 return 0;

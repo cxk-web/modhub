@@ -78,6 +78,68 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
+STATIC_RUNTIME_DLLS = ("libwinpthread-1.dll", "libgcc_s_seh-1.dll", "libstdc++-6.dll")
+
+
+def pe_imports(path: str):
+    """Return the PE import DLL names, parsed without external tools."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if len(data) < 0x40 or data[:2] != b"MZ":
+        raise RuntimeError(f"Not a PE file: {path}")
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    if pe + 24 > len(data) or data[pe:pe + 4] != b"PE\0\0":
+        raise RuntimeError(f"Bad PE header: {path}")
+    machine, nsections = struct.unpack_from("<HH", data, pe + 4)
+    opt_size = struct.unpack_from("<H", data, pe + 20)[0]
+    opt = pe + 24
+    magic = struct.unpack_from("<H", data, opt)[0]
+    if magic == 0x20B:
+        dd_off = opt + 112
+    elif magic == 0x10B:
+        dd_off = opt + 96
+    else:
+        raise RuntimeError(f"Unknown PE optional-header magic in {path}: {magic:#x}")
+    imp_rva, _imp_size = struct.unpack_from("<II", data, dd_off + 8)
+    if not imp_rva:
+        return []
+    sec_off = opt + opt_size
+    sections = []
+    for i in range(nsections):
+        off = sec_off + i * 40
+        vsize, va, raw_size, raw_ptr = struct.unpack_from("<IIII", data, off + 8)
+        sections.append((va, max(vsize, raw_size), raw_ptr))
+
+    def rva_to_off(rva: int) -> int:
+        for va, size, raw_ptr in sections:
+            if va <= rva < va + size:
+                return rva - va + raw_ptr
+        raise RuntimeError(f"RVA {rva:#x} outside sections in {path}")
+
+    def read_cstr(off: int) -> str:
+        end = data.find(b"\0", off)
+        if end < 0:
+            raise RuntimeError(f"Unterminated import name in {path}")
+        return data[off:end].decode("ascii", "replace")
+
+    names = []
+    desc = rva_to_off(imp_rva)
+    while desc + 20 <= len(data):
+        orig_first, _ts, _fc, name_rva, first_thunk = struct.unpack_from("<IIIII", data, desc)
+        if not orig_first and not name_rva and not first_thunk:
+            break
+        names.append(read_cstr(rva_to_off(name_rva)))
+        desc += 20
+    return names
+
+
+def assert_static_runtime(path: str):
+    bad = [n for n in pe_imports(path) if n.lower() in STATIC_RUNTIME_DLLS]
+    if bad:
+        raise RuntimeError(f"Dynamic C/C++ runtime still imported by {path}: {', '.join(sorted(set(bad)))}")
+    print(f"[static-check] OK  {os.path.basename(path)} imports only system DLLs ({len(pe_imports(path))} imports)")
+
+
 def newest_mtime(paths) -> float:
     latest = 0.0
     for p in paths:
@@ -175,6 +237,8 @@ def ensure_mod_dll(gpp: str, game: dict, force_rebuild: bool, reuse_only: bool) 
 
     need_build = False
     reason = ""
+    if reuse_only and os.path.isfile(dll_path):
+        assert_static_runtime(dll_path)
     if not os.path.isfile(dll_path):
         need_build = True
         reason = "DLL missing"
@@ -187,6 +251,12 @@ def ensure_mod_dll(gpp: str, game: dict, force_rebuild: bool, reuse_only: bool) 
         if src_t > dll_t + 0.5:
             need_build = True
             reason = "source newer than DLL"
+    elif not reuse_only:
+        try:
+            assert_static_runtime(dll_path)
+        except RuntimeError:
+            need_build = True
+            reason = "dynamic C/C++ runtime import detected"
 
     if need_build:
         if reuse_only and not os.path.isfile(dll_path):
@@ -204,6 +274,7 @@ def ensure_mod_dll(gpp: str, game: dict, force_rebuild: bool, reuse_only: bool) 
 
     if not os.path.isfile(dll_path):
         raise RuntimeError(f"DLL still missing after build: {dll_path}")
+    assert_static_runtime(dll_path)
     return dll_path
 
 
@@ -217,6 +288,12 @@ def ensure_stub(gpp: str, force_rebuild: bool):
         if src_t > stub_t + 0.5:
             need_build = True
             reason = "ModHub src/assets newer than stub"
+    if not need_build:
+        try:
+            assert_static_runtime(STUB_EXE)
+        except RuntimeError:
+            need_build = True
+            reason = "dynamic C/C++ runtime import detected"
 
     if not need_build:
         print(f"[reuse-hub] ModHub_stub.exe ({os.path.getsize(STUB_EXE):,} B)")
@@ -247,14 +324,30 @@ def ensure_stub(gpp: str, force_rebuild: bool):
     ] + extra_objs + [
         "-lgdiplus", "-lgdi32", "-luser32", "-lole32",
         "-lcomdlg32", "-lshell32", "-ladvapi32", "-lwinhttp",
-        "-static-libgcc", "-static-libstdc++",
-        "-Wl,-Bstatic", "-lwinpthread", "-Wl,-Bdynamic",
+        "-static",
     ]
     print(f"[build-hub] Compiling ModHub_stub.exe ({reason}, -Wall -Wextra)...")
     dt, warn = run_cmd(cmd, ROOT)
     if warn:
         raise RuntimeError("ModHub_stub.exe compiled with warnings; please fix to keep zero-warning build.")
     print(f"[build-hub] ModHub_stub.exe ({os.path.getsize(STUB_EXE):,} B, {dt:.2f}s)")
+    assert_static_runtime(STUB_EXE)
+
+
+def ensure_medium_integrity(path: str):
+    """A file created inside a Low-labeled workspace inherits a Low mandatory label.
+    Explorer then starts it at Low integrity, where writes to %TEMP%/%LOCALAPPDATA%
+    fail with ERROR_ACCESS_DENIED. Raise the finished EXE back to Medium."""
+    try:
+        res = subprocess.run(["icacls", path, "/setintegritylevel", "Medium"],
+                             cwd=ROOT, capture_output=True, text=True, timeout=30)
+        if res.returncode != 0:
+            print(f"[pack][warn] could not set Medium integrity label: {res.stderr.strip() or res.stdout.strip()}",
+                  file=sys.stderr)
+        else:
+            print(f"[pack] integrity label: Medium ({os.path.basename(path)})")
+    except Exception as exc:
+        print(f"[pack][warn] could not set Medium integrity label: {exc}", file=sys.stderr)
 
 
 def pack_bundle(cfg: dict, dll_map: dict):
@@ -294,6 +387,7 @@ def pack_bundle(cfg: dict, dll_map: dict):
 
     with open(OUT_EXE, "wb") as fh:
         fh.write(out)
+    ensure_medium_integrity(OUT_EXE)
 
     print(f"[pack] Output: {OUT_EXE} ({len(out):,} B) | stub={len(stub_bytes):,} B | manifest={len(manifest_bytes):,} B")
 
@@ -303,6 +397,7 @@ def verify_bundle(cfg: dict, dll_map: dict):
         raise RuntimeError(f"Bundle not found: {OUT_EXE}")
     with open(OUT_EXE, "rb") as fh:
         blob = fh.read()
+    assert_static_runtime(OUT_EXE)
     if len(blob) < 32:
         raise RuntimeError("Bundle too small")
     magic, manifest_off, manifest_size, entry_count = struct.unpack("<16sQII", blob[-32:])
@@ -332,6 +427,10 @@ def check_fresh(cfg: dict) -> int:
     if not os.path.isfile(STUB_EXE):
         issues.append(f"stub missing: {STUB_EXE}")
     else:
+        try:
+            assert_static_runtime(STUB_EXE)
+        except RuntimeError as exc:
+            issues.append(str(exc))
         src_t = newest_mtime([SRC_DIR, ASSETS_DIR])
         stub_t = os.path.getmtime(STUB_EXE)
         if src_t > stub_t + 0.5:
@@ -348,6 +447,10 @@ def check_fresh(cfg: dict) -> int:
     if len(blob) < 32:
         issues.append("dist/ModHub.exe is truncated (<32 B)")
     else:
+        try:
+            assert_static_runtime(OUT_EXE)
+        except RuntimeError as exc:
+            issues.append(str(exc))
         magic, manifest_off, manifest_size, entry_count = struct.unpack("<16sQII", blob[-32:])
         if magic != BUNDLE_MAGIC:
             issues.append(f"bad bundle magic: {magic!r}")
@@ -376,6 +479,10 @@ def check_fresh(cfg: dict) -> int:
                 if not os.path.isfile(dll_path):
                     issues.append(f"{gid}: DLL missing ({dll_path})")
                     continue
+                try:
+                    assert_static_runtime(dll_path)
+                except RuntimeError as exc:
+                    issues.append(str(exc))
 
                 if watch_paths:
                     st_src = newest_mtime(watch_paths)

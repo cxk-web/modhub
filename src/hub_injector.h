@@ -142,23 +142,63 @@ inline bool ElevateSelf(const std::wstring& extraArgs, bool waitChild, DWORD* ou
     return true;
 }
 
-inline DWORD FindGamePid(const wchar_t* exeName) {
-    if (!exeName || !exeName[0]) return 0;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) return 0;
-    PROCESSENTRY32W pe{};
-    pe.dwSize = sizeof(pe);
+struct GameWindowSearch {
+    const wchar_t* wantClass;
+    DWORD pid;
+};
+
+inline BOOL CALLBACK FindGameWindowPidProc(HWND hwnd, LPARAM lp) {
+    auto* ctx = reinterpret_cast<GameWindowSearch*>(lp);
+    if (!IsWindowVisible(hwnd)) return TRUE;
+    wchar_t cls[128]{};
+    if (!GetClassNameW(hwnd, cls, 128) || _wcsicmp(cls, ctx->wantClass) != 0) return TRUE;
+    RECT rc{};
+    if (!GetWindowRect(hwnd, &rc) || (rc.right - rc.left) < 200 || (rc.bottom - rc.top) < 150) return TRUE;
     DWORD pid = 0;
-    if (Process32FirstW(snap, &pe)) {
-        do {
-            if (_wcsicmp(pe.szExeFile, exeName) == 0) {
-                pid = pe.th32ProcessID;
-                break;
-            }
-        } while (Process32NextW(snap, &pe));
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (!pid) return TRUE;
+    ctx->pid = pid;
+    return FALSE;
+}
+
+inline DWORD FindGamePidByWindow(const wchar_t* windowClass) {
+    if (!windowClass || !windowClass[0]) return 0;
+    GameWindowSearch ctx{windowClass, 0};
+    EnumWindows(FindGameWindowPidProc, reinterpret_cast<LPARAM>(&ctx));
+    return ctx.pid;
+}
+
+inline DWORD FindGamePid(const wchar_t* exeName, const wchar_t* windowClass = nullptr) {
+    if (!exeName || !exeName[0]) return 0;
+    DWORD hits[8]{};
+    int hitCount = 0;
+    int total = 0;
+    bool snapOk = false;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap != INVALID_HANDLE_VALUE) {
+        snapOk = true;
+        PROCESSENTRY32W pe{};
+        pe.dwSize = sizeof(pe);
+        if (Process32FirstW(snap, &pe)) {
+            do {
+                ++total;
+                if (_wcsicmp(pe.szExeFile, exeName) == 0 && hitCount < 8)
+                    hits[hitCount++] = pe.th32ProcessID;
+            } while (Process32NextW(snap, &pe));
+        }
+        CloseHandle(snap);
     }
-    CloseHandle(snap);
-    return pid;
+    if (hitCount == 1) return hits[0];
+
+    // Some sandboxed/restricted desktops expose only a tiny process snapshot.
+    // The game's top-level window still reveals the owning process id.
+    DWORD winPid = FindGamePidByWindow(windowClass);
+    for (int i = 0; i < hitCount; ++i) {
+        if (hits[i] == winPid) return hits[i];
+    }
+    if (hitCount > 0) return hits[0];
+    if (winPid && (!snapOk || total < 64)) return winPid;
+    return 0;
 }
 
 struct EnumWinCtx {

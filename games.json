@@ -43,11 +43,7 @@
         "-luser32",
         "-lole32",
         "-lpsapi",
-        "-static-libgcc",
-        "-static-libstdc++",
-        "-Wl,-Bstatic",
-        "-lwinpthread",
-        "-Wl,-Bdynamic"
+        "-static"
       ]
     },
     {
@@ -127,11 +123,7 @@
         "-luser32",
         "-lole32",
         "-lpsapi",
-        "-static-libgcc",
-        "-static-libstdc++",
-        "-Wl,-Bstatic",
-        "-lwinpthread",
-        "-Wl,-Bdynamic"
+        "-static"
       ]
     }
   ]

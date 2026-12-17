@@ -78,7 +78,7 @@ static int RunCliMode(int argc, wchar_t** argv, const std::vector<GameEntry>& ga
                  meta.bundled ? "embedded-bundle" : "dev-stub",
                  games.size());
         for (const auto& g : games) {
-            DWORD pid = FindGamePid(g.exeName.c_str());
+            DWORD pid = FindGamePid(g.exeName.c_str(), g.windowClass.c_str());
             bool inj = (pid != 0) && IsModInjected(g);
             CliPrint("  - %-12s | %-18s | %-12s | %-18s | payload=%llu B | status=%s%s",
                      WideToUtf8(g.id).c_str(),
@@ -127,7 +127,7 @@ static int RunCliMode(int argc, wchar_t** argv, const std::vector<GameEntry>& ga
         }
     } else if (modeAuto) {
         for (const auto& g : games) {
-            if (FindGamePid(g.exeName.c_str()) != 0) targets.push_back(&g);
+            if (FindGamePid(g.exeName.c_str(), g.windowClass.c_str()) != 0) targets.push_back(&g);
         }
         if (targets.empty()) {
             CliPrint("[!] No supported game is currently running");
@@ -138,7 +138,7 @@ static int RunCliMode(int argc, wchar_t** argv, const std::vector<GameEntry>& ga
     int failures = 0;
     for (const GameEntry* gp : targets) {
         const GameEntry& g = *gp;
-        DWORD pid = FindGamePid(g.exeName.c_str());
+        DWORD pid = FindGamePid(g.exeName.c_str(), g.windowClass.c_str());
         if (!pid) {
             CliPrint("[!] %s (%s) is not running", WideToUtf8(g.id).c_str(), WideToUtf8(g.exeName).c_str());
             ++failures;
