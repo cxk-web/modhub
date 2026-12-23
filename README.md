@@ -4,8 +4,8 @@
 
 #### 单文件多游戏暗色玻璃修改器聚合大厅 — 启动自动检测更新，一键注入热重载
 
-[![Version](https://img.shields.io/badge/Version-v1.3.1-3B82F6?style=for-the-badge)](https://github.com/cxk-web/modhub/releases)
-[![Games](https://img.shields.io/badge/Games-3_Bundled-10B981?style=for-the-badge)](#-收录游戏)
+[![Version](https://img.shields.io/badge/Version-v1.4.0-3B82F6?style=for-the-badge)](https://github.com/cxk-web/modhub/releases)
+[![Games](https://img.shields.io/badge/Games-4_Bundled-10B981?style=for-the-badge)](#-收录游戏)
 [![Auto Update](https://img.shields.io/badge/Auto--Update-Built--in-8B5CF6?style=for-the-badge)](#-软件内自动更新)
 
 ![C++17](https://img.shields.io/badge/C%2B%2B17-Win32_%2B_GDI%2B_%2B_WinHTTP-00599C?style=flat-square&logo=cplusplus&logoColor=white)
@@ -23,9 +23,10 @@
 
 | 游戏 | 引擎 | 内置修改器版本 | 核心能力 | 独立仓库 |
 |---|---|---|---|---|
-| 🎯 **DEAD SECTOR Demo** | UE5 | `v1.8.1 (CL-16282)` | 四套 ESP/骨架/视线 · 弹道自瞄/子追 · 深度改装/元素/枪匠/8 槽 · 传送/吸怪 · 全队无敌发枪/房主守护 | [dead-sector-mod](https://github.com/cxk-web/dead-sector-mod) |
+| 🎯 **DEAD SECTOR Demo** | UE5 | `v1.8.2 (CL-16282)` | 四套 ESP/骨架/视线 · 弹道自瞄/子追 · 深度改装/元素/枪匠/8 槽 · 传送/吸怪 · 全队无敌发枪/房主守护 | [dead-sector-mod](https://github.com/cxk-web/dead-sector-mod) |
 | 🧟 **Mortuus Demo** | Unity IL2CPP | `v3.7.1` | 3D/世界 ESP · 2D 雷达/准星 · 360°自瞄/子追 · 78 牌/奇迹枪/Buff · 吸怪/隐身/体型 · 去雾天气/自由视角/变速 · 联机点名/换装/第三人称 | [mortuus-mod](https://github.com/cxk-web/mortuus-mod) |
 | 🚀 **Deadzone Rogue 2 Demo** | UE5 | `v1.0.5` | 双独立 ESP · 自瞄/静默子追 · 四大奖励 · 武器/护甲自定义 · 护盾 · 9 元素伤害 | — |
+| 🛸 **深空当铺：可能是偷的 (Probably Stolen)** | Unity Mono | `v1.4.3` | Ctrl+F 搜功能 · 资金/净化/闭店 · 议价/土豪/UL/VIP · 极品满修/重估/套装包/刷物 · 星站事件/派系 · 养鼠基因/耗材补满/战斗 · 预设调试 | — |
 
 ---
 
