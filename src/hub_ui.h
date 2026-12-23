@@ -470,6 +470,16 @@ public:
             else if (st != kUpdChecking && st != kUpdDownloading) StartUpdateCheck(false);
             return;
         }
+        if (act == 16) { // Open ModHub GitHub repo
+            std::wstring url = L"https://github.com/" + (meta.updateRepo.empty() ? L"cxk-web/modhub" : meta.updateRepo);
+            OpenExternalUrl(url);
+            return;
+        }
+        if (act == 17) { // Open ModHub GitHub Issues
+            std::wstring url = L"https://github.com/" + (meta.updateRepo.empty() ? L"cxk-web/modhub" : meta.updateRepo) + L"/issues";
+            OpenExternalUrl(url);
+            return;
+        }
 
         if (act >= 100 && act < 200) {
             size_t idx = (size_t)(act - 100);
@@ -498,6 +508,61 @@ public:
             }
             return;
         }
+        if (act >= 400 && act < 500) {
+            size_t idx = (size_t)(act - 400);
+            if (idx < games.size() && !games[idx].repoUrl.empty()) {
+                OpenExternalUrl(games[idx].repoUrl);
+                AddLog(0, games[idx].DisplayName(cfg.uiLang) + L": " +
+                          Tr(L"已打开 GitHub 项目仓库", L"已開啟 GitHub 專案倉庫", L"Opened GitHub repository"));
+            }
+            return;
+        }
+        if (act >= 500 && act < 600) {
+            size_t idx = (size_t)(act - 500);
+            if (idx < games.size() && !games[idx].repoUrl.empty()) {
+                OpenExternalUrl(games[idx].repoUrl + L"/issues");
+                AddLog(0, games[idx].DisplayName(cfg.uiLang) + L": " +
+                          Tr(L"已打开 GitHub 意见区 (Issues)", L"已開啟 GitHub 意見區 (Issues)", L"Opened GitHub Issues"));
+            }
+            return;
+        }
+    }
+
+    static void OpenExternalUrl(const std::wstring& url) {
+        if (url.empty()) return;
+        std::thread([url]() {
+            ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        }).detach();
+    }
+
+    static void DrawGitHubIcon(Graphics& g, float cx, float cy, float r, Color col) {
+        SolidBrush br(col);
+        g.FillEllipse(&br, cx - r * 0.62f, cy - r * 0.56f, r * 1.24f, r * 0.96f);
+        PointF earL[3] = { {cx - r * 0.54f, cy - r * 0.24f}, {cx - r * 0.48f, cy - r * 0.84f}, {cx - r * 0.14f, cy - r * 0.50f} };
+        PointF earR[3] = { {cx + r * 0.54f, cy - r * 0.24f}, {cx + r * 0.48f, cy - r * 0.84f}, {cx + r * 0.14f, cy - r * 0.50f} };
+        g.FillPolygon(&br, earL, 3);
+        g.FillPolygon(&br, earR, 3);
+        g.FillEllipse(&br, cx - r * 0.42f, cy + r * 0.22f, r * 0.84f, r * 0.68f);
+        Pen tail(col, std::max(1.6f, r * 0.19f));
+        tail.SetStartCap(LineCapRound);
+        tail.SetEndCap(LineCapRound);
+        g.DrawBezier(&tail, cx - r * 0.34f, cy + r * 0.58f, cx - r * 0.72f, cy + r * 0.68f,
+                     cx - r * 0.78f, cy + r * 0.28f, cx - r * 0.96f, cy + r * 0.30f);
+    }
+
+    static void DrawBugIcon(Graphics& g, float cx, float cy, float r, Color col) {
+        Pen pen(col, 1.45f);
+        SolidBrush br(col);
+        g.DrawEllipse(&pen, cx - r * 0.44f, cy - r * 0.32f, r * 0.88f, r * 0.98f);
+        g.FillEllipse(&br,  cx - r * 0.28f, cy - r * 0.68f, r * 0.56f, r * 0.44f);
+        g.DrawLine(&pen, cx - r * 0.16f, cy - r * 0.64f, cx - r * 0.44f, cy - r * 0.92f);
+        g.DrawLine(&pen, cx + r * 0.16f, cy - r * 0.64f, cx + r * 0.44f, cy - r * 0.92f);
+        g.DrawLine(&pen, cx - r * 0.44f, cy - r * 0.10f, cx - r * 0.82f, cy - r * 0.26f);
+        g.DrawLine(&pen, cx + r * 0.44f, cy - r * 0.10f, cx + r * 0.82f, cy - r * 0.26f);
+        g.DrawLine(&pen, cx - r * 0.46f, cy + r * 0.18f, cx - r * 0.86f, cy + r * 0.18f);
+        g.DrawLine(&pen, cx + r * 0.46f, cy + r * 0.18f, cx + r * 0.86f, cy + r * 0.18f);
+        g.DrawLine(&pen, cx - r * 0.40f, cy + r * 0.46f, cx - r * 0.78f, cy + r * 0.68f);
+        g.DrawLine(&pen, cx + r * 0.40f, cy + r * 0.46f, cx + r * 0.78f, cy + r * 0.68f);
     }
 
     // ---- Drawing Helpers ----
@@ -552,12 +617,12 @@ public:
         bool hov = enabled && (hoverAction == action);
         bool prs = enabled && (pressAction == action);
 
-        Color fill = !enabled ? Color(255, 36, 38, 44) : (prs ? Color(255, 110, 82, 225) : (hov ? hoverFill : baseFill));
-        Color brd  = !enabled ? Color(90, 95, 102, 120) : (hov ? Color(220, 175, 160, 255) : borderCol);
-        Color txt  = !enabled ? Color(255, 132, 136, 148) : textCol;
+        Color fill = !enabled ? Color(255, 30, 34, 42) : (prs ? Color(255, 68, 108, 188) : (hov ? hoverFill : baseFill));
+        Color brd  = !enabled ? Color(100, 48, 54, 66) : (hov ? Color(210, 91, 141, 239) : borderCol);
+        Color txt  = !enabled ? Color(255, 114, 122, 138) : textCol;
 
         FillRound(g, x, y, w, h, 8.f, fill);
-        DrawRound(g, x, y, w, h, 8.f, brd, hov ? 1.4f : 1.0f);
+        DrawRound(g, x, y, w, h, 8.f, brd, hov ? 1.2f : 1.0f);
         DrawTextBox(g, label, RectF(x + 4.f, y, w - 8.f, h), txt, f, StringAlignmentCenter, StringAlignmentCenter);
     }
 
@@ -576,35 +641,35 @@ public:
         const float pw = (float)kPanelW;
         const float ph = (float)kPanelH;
 
-        // Soft outer shadow + main dark-glass frame
-        FillRound(g, px - 7.f, py - 5.f, pw + 14.f, ph + 14.f, 18.f, Color(55, 0, 0, 0));
-        FillRound(g, px - 4.f, py - 2.f, pw + 8.f, ph + 8.f, 15.f, Color(95, 0, 0, 0));
-        FillRound(g, px, py, pw, ph, 12.f, Color(248, 18, 20, 29));
+        // Soft outer shadow + charcoal slate frame
+        FillRound(g, px - 7.f, py - 5.f, pw + 14.f, ph + 14.f, 18.f, Color(48, 0, 0, 0));
+        FillRound(g, px - 4.f, py - 2.f, pw + 8.f, ph + 8.f, 15.f, Color(85, 0, 0, 0));
+        FillRound(g, px, py, pw, ph, 12.f, Color(250, 17, 19, 24));
 
-        // ---- Top Title Bar (h=60) ----
+        // ---- Top Title Bar (h=60, calm graphite sheen) ----
         {
             GraphicsPath topClip;
             AddRoundRect(topClip, px, py, pw, ph, 12.f);
             g.SetClip(&topClip);
             LinearGradientBrush grad(PointF(px, py), PointF(px, py + 60.f),
-                                     Color(115, 139, 108, 255), Color(18, 139, 108, 255));
+                                     Color(255, 26, 29, 36), Color(255, 20, 23, 29));
             g.FillRectangle(&grad, px, py, pw, 60.f);
-            Pen sep(Color(85, 152, 130, 255), 1.f);
+            Pen sep(Color(180, 38, 43, 54), 1.f);
             g.DrawLine(&sep, px, py + 60.f, px + pw, py + 60.f);
             g.ResetClip();
         }
 
-        // Accent dot + Title + Version pill
-        FillRound(g, px + 20.f, py + 22.f, 10.f, 16.f, 4.f, Color(255, 139, 108, 255));
+        // Accent bar + Title + Version pill
+        FillRound(g, px + 20.f, py + 22.f, 8.f, 16.f, 3.5f, Color(255, 91, 141, 239));
         DrawTextBox(g, Tr(L"ModHub 聚合修改器", L"ModHub 聚合修改器", L"ModHub Unified Trainer"),
-                    RectF(px + 38.f, py + 8.f, 290.f, 44.f), Color(255, 255, 255, 255), fontTitle);
+                    RectF(px + 36.f, py + 8.f, 286.f, 44.f), Color(255, 230, 234, 242), fontTitle);
 
         // Version badge
-        FillRound(g, px + 322.f, py + 17.f, 76.f, 26.f, 13.f, Color(210, 32, 36, 54));
-        DrawRound(g, px + 322.f, py + 17.f, 76.f, 26.f, 13.f, Color(140, 118, 235, 255), 1.f);
+        FillRound(g, px + 322.f, py + 17.f, 76.f, 26.f, 13.f, Color(230, 28, 35, 48));
+        DrawRound(g, px + 322.f, py + 17.f, 76.f, 26.f, 13.f, Color(150, 91, 141, 239), 1.f);
         std::wstring verTxt = L"v" + meta.hubVersion;
         DrawTextBox(g, verTxt.c_str(), RectF(px + 322.f, py + 17.f, 76.f, 26.f),
-                    Color(255, 118, 235, 255), fontSmall, StringAlignmentCenter, StringAlignmentCenter);
+                    Color(255, 138, 184, 248), fontSmall, StringAlignmentCenter, StringAlignmentCenter);
 
         // Mode subtitle
         wchar_t modeSub[128]{};
@@ -615,7 +680,7 @@ public:
                               : (meta.bundled ? Tr(L"单文件版", L"單檔版", L"Bundled")
                                               : Tr(L"调试模式", L"偵錯模式", L"Dev Stub")));
         DrawTextBox(g, modeSub, RectF(px + 406.f, py + 17.f, 134.f, 26.f),
-                    Color(255, 182, 188, 214), fontTiny);
+                    Color(255, 154, 163, 181), fontTiny);
 
         // Update check / auto-update status pill (excluded from drag)
         {
@@ -631,33 +696,34 @@ public:
             }
             wchar_t uLbl[64]{};
             bool uEnabled = true;
-            Color uBase(200, 26, 30, 46), uHover(235, 44, 48, 72), uBrd(110, 139, 108, 255), uTxt(255, 206, 212, 238);
+            Color uBase(230, 28, 32, 40), uHover(255, 40, 46, 58), uBrd(150, 52, 60, 76), uTxt(255, 198, 206, 222);
             if (uState == kUpdChecking) {
                 swprintf(uLbl, 64, L"%ls", Tr(L"检查更新...", L"檢查更新...", L"Checking..."));
                 uEnabled = false;
             } else if (uState == kUpdLatest) {
                 swprintf(uLbl, 64, L"%ls", Tr(L"已是最新 ✓", L"已是最新 ✓", L"Up to Date ✓"));
-                uBrd = Color(145, 56, 229, 139);
-                uTxt = Color(255, 130, 245, 185);
+                uBase = Color(230, 20, 38, 32);
+                uBrd  = Color(150, 76, 195, 138);
+                uTxt  = Color(255, 114, 214, 166);
             } else if (uState == kUpdAvailable) {
                 std::wstring vShort = StripLeadingV(uTag);
                 swprintf(uLbl, 64, Tr(L"更新 v%ls ↑", L"更新 v%ls ↑", L"Update v%ls ↑"), vShort.c_str());
-                uBase  = Color(245, 22, 118, 86);
-                uHover = Color(255, 30, 152, 110);
-                uBrd   = Color(235, 80, 245, 170);
-                uTxt   = Color(255, 255, 255, 255);
+                uBase  = Color(245, 24, 92, 68);
+                uHover = Color(255, 32, 116, 86);
+                uBrd   = Color(210, 76, 195, 138);
+                uTxt   = Color(255, 236, 248, 242);
             } else if (uState == kUpdDownloading) {
                 int pct = (uTot > 0) ? (int)std::min<uint64_t>(100, (uDl * 100ULL) / uTot) : 0;
                 if (uTot > 0) swprintf(uLbl, 64, Tr(L"下载中 %d%%", L"下載中 %d%%", L"Updating %d%%"), pct);
                 else swprintf(uLbl, 64, L"%ls", Tr(L"下载更新中...", L"下載更新中...", L"Downloading..."));
                 uEnabled = false;
-                uBase = Color(230, 56, 44, 112);
-                uBrd  = Color(190, 139, 108, 255);
-                uTxt  = Color(255, 228, 218, 255);
+                uBase = Color(230, 34, 46, 68);
+                uBrd  = Color(180, 91, 141, 239);
+                uTxt  = Color(255, 186, 210, 248);
             } else if (uState == kUpdError) {
                 swprintf(uLbl, 64, L"%ls", Tr(L"重试更新", L"重試更新", L"Retry Update"));
-                uBrd = Color(150, 255, 188, 76);
-                uTxt = Color(255, 255, 214, 130);
+                uBrd = Color(150, 214, 164, 86);
+                uTxt = Color(255, 232, 194, 128);
             } else {
                 swprintf(uLbl, 64, L"%ls", Tr(L"检查更新", L"檢查更新", L"Check Update"));
             }
@@ -666,29 +732,29 @@ public:
         }
 
         // [ 简 | 繁 | EN ] Language segmented pill (excluded from drag)
-        const float lx = px + 688.f, ly = py + 12.f, lw = 156.f, lh = 36.f;
-        FillRound(g, lx, ly, lw, lh, 10.f, Color(230, 16, 18, 28));
-        DrawRound(g, lx, ly, lw, lh, 10.f, Color(130, 139, 108, 255), 1.2f);
+        const float lx = px + 688.f, ly = py + 13.f, lw = 156.f, lh = 34.f;
+        FillRound(g, lx, ly, lw, lh, 9.f, Color(255, 20, 23, 30));
+        DrawRound(g, lx, ly, lw, lh, 9.f, Color(150, 48, 55, 69), 1.f);
         const wchar_t* langLabels[3] = { L"简", L"繁", L"EN" };
         for (int i = 0; i < 3; ++i) {
             float bx = lx + i * 52.f;
             bool active = (cfg.uiLang == i);
             bool hov = (hoverAction == 3 + i);
             hits.push_back(HitRect{ RectF(bx, ly, 52.f, lh), 3 + i, true });
-            if (active) FillRound(g, bx + 2.f, ly + 2.f, 48.f, lh - 4.f, 8.f, Color(255, 139, 108, 255));
-            else if (hov) FillRound(g, bx + 2.f, ly + 2.f, 48.f, lh - 4.f, 8.f, Color(120, 62, 54, 110));
+            if (active) FillRound(g, bx + 2.f, ly + 2.f, 48.f, lh - 4.f, 7.f, Color(255, 42, 54, 76));
+            else if (hov) FillRound(g, bx + 2.f, ly + 2.f, 48.f, lh - 4.f, 7.f, Color(255, 32, 37, 48));
             DrawTextBox(g, langLabels[i], RectF(bx, ly, 52.f, lh),
-                        active ? Color(255, 255, 255, 255) : Color(255, 196, 200, 224),
+                        active ? Color(255, 138, 184, 248) : Color(255, 154, 163, 181),
                         fontSmall, StringAlignmentCenter, StringAlignmentCenter);
         }
 
         // Minimize & Close buttons
-        DrawButton(g, px + 862.f, py + 12.f, 38.f, 36.f, L"—", 2, true,
-                   Color(180, 26, 29, 42), Color(230, 52, 56, 78), Color(100, 130, 136, 165),
-                   Color(255, 225, 228, 244), fontBody);
-        DrawButton(g, px + 908.f, py + 12.f, 38.f, 36.f, L"×", 1, true,
-                   Color(180, 44, 24, 34), Color(240, 195, 58, 76), Color(130, 200, 82, 100),
-                   Color(255, 255, 232, 236), fontCard);
+        DrawButton(g, px + 862.f, py + 13.f, 38.f, 34.f, L"—", 2, true,
+                   Color(220, 28, 32, 40), Color(255, 42, 48, 60), Color(140, 50, 57, 72),
+                   Color(255, 206, 214, 228), fontBody);
+        DrawButton(g, px + 908.f, py + 13.f, 38.f, 34.f, L"×", 1, true,
+                   Color(220, 38, 25, 30), Color(240, 158, 58, 68), Color(150, 148, 72, 82),
+                   Color(255, 236, 212, 216), fontCard);
 
         // Snapshot state for thread-safe rendering
         std::vector<GameRuntimeState> snapStates;
@@ -706,9 +772,15 @@ public:
         swprintf(secHdr, 128,
                  Tr(L"已收录游戏修改器 (%zu)", L"已收錄遊戲修改器 (%zu)", L"Supported Game Trainers (%zu)"),
                  games.size());
-        DrawTextBox(g, secHdr, RectF(leftX, py + 72.f, 320.f, 26.f), Color(255, 198, 178, 255), fontBody);
-        DrawTextBox(g, Tr(L"独立配置 · 精准按游戏热重载/卸载", L"獨立設定 · 精準按遊戲熱重載/卸載", L"Isolated configs · Per-game reload/unload"),
-                    RectF(leftX + 260.f, py + 72.f, leftW - 260.f, 26.f), Color(255, 146, 152, 178),
+        DrawTextBox(g, secHdr, RectF(leftX, py + 72.f, 220.f, 26.f), Color(255, 168, 179, 199), fontBody);
+        // Free open-source badge pill
+        FillRound(g, leftX + 224.f, py + 73.f, 152.f, 24.f, 12.f, Color(230, 20, 38, 32));
+        DrawRound(g, leftX + 224.f, py + 73.f, 152.f, 24.f, 12.f, Color(150, 76, 195, 138), 1.f);
+        DrawTextBox(g, Tr(L"免费开源 · 严禁倒卖", L"免費開源 · 嚴禁倒賣", L"FREE · NO RESALE"),
+                    RectF(leftX + 224.f, py + 73.f, 152.f, 24.f), Color(255, 114, 214, 166), fontTiny,
+                    StringAlignmentCenter, StringAlignmentCenter);
+        DrawTextBox(g, Tr(L"独立配置 · 按游戏热重载/卸载", L"獨立設定 · 按遊戲熱重載/卸載", L"Isolated · Per-game reload"),
+                    RectF(leftX + 380.f, py + 72.f, leftW - 380.f, 26.f), Color(255, 134, 143, 162),
                     fontTiny, StringAlignmentFar, StringAlignmentCenter);
 
         const float listTop = py + 104.f;
@@ -727,28 +799,28 @@ public:
             float cy = listTop + (float)i * (cardH + cardGap) - scrollY;
             if (cy + cardH < listTop - 10.f || cy > listTop + listH + 10.f) continue;
 
-            Color cardBorder = st.injected ? Color(165, 56, 229, 139)
-                             : (st.pid != 0 ? Color(160, 118, 235, 255) : Color(65, 152, 130, 255));
-            FillRound(g, leftX, cy, leftW, cardH, 10.f, Color(255, 24, 27, 38));
-            DrawRound(g, leftX, cy, leftW, cardH, 10.f, cardBorder, (st.injected || st.pid != 0) ? 1.5f : 1.0f);
+            Color cardBorder = st.injected ? Color(160, 76, 195, 138)
+                             : (st.pid != 0 ? Color(165, 91, 141, 239) : Color(160, 37, 42, 53));
+            FillRound(g, leftX, cy, leftW, cardH, 10.f, Color(255, 23, 26, 33));
+            DrawRound(g, leftX, cy, leftW, cardH, 10.f, cardBorder, (st.injected || st.pid != 0) ? 1.3f : 1.0f);
 
             // Row 1: Game Name + Engine badge + Version + Live Status pill
             DrawTextBox(g, gm.DisplayName(cfg.uiLang).c_str(),
                         RectF(leftX + 16.f, cy + 12.f, 230.f, 28.f),
-                        Color(255, 255, 255, 255), fontCard);
+                        Color(255, 230, 234, 242), fontCard);
 
             // Engine pill
             float ex = leftX + 216.f;
             float ew = (gm.engine.size() > 6) ? 98.f : 52.f;
-            FillRound(g, ex, cy + 15.f, ew, 22.f, 6.f, Color(230, 42, 36, 72));
-            DrawRound(g, ex, cy + 15.f, ew, 22.f, 6.f, Color(150, 139, 108, 255), 1.f);
+            FillRound(g, ex, cy + 15.f, ew, 22.f, 6.f, Color(230, 30, 36, 48));
+            DrawRound(g, ex, cy + 15.f, ew, 22.f, 6.f, Color(140, 58, 68, 86), 1.f);
             DrawTextBox(g, gm.engine.c_str(), RectF(ex, cy + 15.f, ew, 22.f),
-                        Color(255, 210, 196, 255), fontTiny, StringAlignmentCenter, StringAlignmentCenter);
+                        Color(255, 168, 179, 199), fontTiny, StringAlignmentCenter, StringAlignmentCenter);
 
             // Version text
             DrawTextBox(g, gm.version.c_str(),
                         RectF(ex + ew + 8.f, cy + 15.f, 130.f, 22.f),
-                        Color(255, 118, 235, 255), fontTiny);
+                        Color(255, 138, 184, 248), fontTiny);
 
             // Live status pill (top-right)
             const float spw = 152.f;
@@ -756,24 +828,24 @@ public:
             Color dotCol, pillFill, pillTxt;
             wchar_t stText[64]{};
             if (st.busy) {
-                dotCol = Color(255, 170, 135, 255);
-                pillFill = Color(220, 42, 34, 70);
-                pillTxt = Color(255, 216, 198, 255);
+                dotCol = Color(255, 138, 184, 248);
+                pillFill = Color(220, 28, 36, 52);
+                pillTxt = Color(255, 186, 210, 248);
                 swprintf(stText, 64, L"%ls", Tr(L"处理中...", L"處理中...", L"Working..."));
             } else if (st.injected) {
-                dotCol = Color(255, 56, 229, 139);
-                pillFill = Color(220, 18, 46, 36);
-                pillTxt = Color(255, 110, 245, 175);
+                dotCol = Color(255, 76, 195, 138);
+                pillFill = Color(220, 20, 38, 32);
+                pillTxt = Color(255, 114, 214, 166);
                 swprintf(stText, 64, Tr(L"已注入 · %lu", L"已注入 · %lu", L"Active · %lu"), (unsigned long)st.pid);
             } else if (st.pid != 0) {
-                dotCol = Color(255, 118, 235, 255);
-                pillFill = Color(220, 18, 42, 54);
-                pillTxt = Color(255, 135, 238, 255);
+                dotCol = Color(255, 91, 141, 239);
+                pillFill = Color(220, 22, 34, 52);
+                pillTxt = Color(255, 138, 184, 248);
                 swprintf(stText, 64, Tr(L"运行中 · %lu", L"運行中 · %lu", L"Running · %lu"), (unsigned long)st.pid);
             } else {
-                dotCol = Color(255, 128, 134, 152);
-                pillFill = Color(210, 32, 35, 46);
-                pillTxt = Color(255, 152, 158, 178);
+                dotCol = Color(255, 116, 124, 142);
+                pillFill = Color(210, 28, 32, 40);
+                pillTxt = Color(255, 144, 152, 168);
                 swprintf(stText, 64, L"%ls", Tr(L"未运行", L"未運行", L"Not Running"));
             }
             FillRound(g, spx, cy + 13.f, spw, 26.f, 13.f, pillFill);
@@ -787,16 +859,16 @@ public:
             std::wstring szTxt = gm.payloadSize > 0 ? FormatSizeBytes(gm.payloadSize) : Tr(L"外部DLL", L"外部DLL", L"External DLL");
             swprintf(subInfo, 256, L"%ls  ·  %ls (%ls)", gm.exeName.c_str(), gm.modName.c_str(), szTxt.c_str());
             DrawTextBox(g, subInfo, RectF(leftX + 16.f, cy + 46.f, leftW - 32.f, 22.f),
-                        Color(255, 154, 160, 188), fontTiny);
+                        Color(255, 138, 147, 166), fontTiny);
 
             // Row 3: Feature tags (2 lines max, wrapped)
-            FillRound(g, leftX + 16.f, cy + 72.f, leftW - 32.f, 48.f, 7.f, Color(200, 16, 18, 27));
+            FillRound(g, leftX + 16.f, cy + 72.f, leftW - 32.f, 48.f, 7.f, Color(220, 18, 21, 28));
             DrawTextBox(g, gm.DisplayTags(cfg.uiLang).c_str(),
                         RectF(leftX + 26.f, cy + 76.f, leftW - 52.f, 40.f),
-                        Color(255, 224, 228, 246), fontSmall,
+                        Color(255, 192, 200, 216), fontSmall,
                         StringAlignmentNear, StringAlignmentCenter, true);
 
-            // Row 4: Action buttons (3 balanced buttons: Inject/Reload, Unload, Config Dir)
+            // Row 4: Action buttons
             const float by = cy + 134.f;
             const float bh = 40.f;
 
@@ -804,31 +876,55 @@ public:
             Color priBase, priHover, priBorder;
             if (st.injected) {
                 priLabel = Tr(L"热重载修改器", L"熱重載修改器", L"Hot Reload");
-                priBase = Color(255, 32, 118, 148);
-                priHover = Color(255, 42, 145, 180);
-                priBorder = Color(200, 118, 235, 255);
+                priBase = Color(255, 28, 78, 102);
+                priHover = Color(255, 36, 98, 128);
+                priBorder = Color(180, 96, 182, 216);
             } else if (st.pid != 0) {
                 priLabel = Tr(L"一键注入", L"一鍵注入", L"Inject Now");
-                priBase = Color(255, 122, 92, 238);
-                priHover = Color(255, 144, 114, 255);
-                priBorder = Color(220, 186, 166, 255);
+                priBase = Color(255, 58, 96, 174);
+                priHover = Color(255, 74, 118, 206);
+                priBorder = Color(200, 124, 168, 245);
             } else {
                 priLabel = Tr(L"等待游戏启动", L"等待遊戲啟動", L"Waiting for Game");
-                priBase = Color(255, 36, 38, 46);
-                priHover = Color(255, 36, 38, 46);
-                priBorder = Color(90, 95, 102, 120);
+                priBase = Color(255, 30, 34, 42);
+                priHover = Color(255, 30, 34, 42);
+                priBorder = Color(110, 48, 54, 66);
             }
 
-            DrawButton(g, leftX + 16.f, by, 224.f, bh, priLabel, 100 + (int)i, st.pid != 0 && !st.busy,
+            DrawButton(g, leftX + 16.f, by, 182.f, bh, priLabel, 100 + (int)i, st.pid != 0 && !st.busy,
                        priBase, priHover, priBorder);
 
-            DrawButton(g, leftX + 252.f, by, 142.f, bh,
+            DrawButton(g, leftX + 206.f, by, 102.f, bh,
                        Tr(L"安全卸载", L"安全卸載", L"Unload"), 200 + (int)i, st.injected && !st.busy,
-                       Color(255, 104, 38, 52), Color(255, 140, 48, 66), Color(180, 235, 105, 125));
+                       Color(255, 62, 32, 38), Color(255, 86, 42, 50), Color(170, 198, 96, 108));
 
-            DrawButton(g, leftX + 406.f, by, 154.f, bh,
-                       Tr(L"配置目录", L"設定目錄", L"Config Dir"), 300 + (int)i, true,
-                       Color(255, 34, 38, 54), Color(255, 48, 54, 76), Color(110, 130, 140, 175));
+            DrawButton(g, leftX + 316.f, by, 98.f, bh,
+                       Tr(L"配置目录", L"設定目錄", L"Config"), 300 + (int)i, true,
+                       Color(255, 30, 34, 43), Color(255, 42, 48, 60), Color(140, 52, 60, 74));
+
+            // Per-game GitHub repo icon button
+            bool hasRepo = !gm.repoUrl.empty();
+            {
+                float gx = leftX + 422.f, gw = 40.f;
+                DrawButton(g, gx, by, gw, bh, L"", 400 + (int)i, hasRepo,
+                           Color(255, 28, 32, 40), Color(255, 40, 46, 58), Color(140, 52, 60, 74));
+                bool hov = hasRepo && (hoverAction == 400 + (int)i);
+                DrawGitHubIcon(g, gx + gw * 0.5f, by + bh * 0.5f, 9.5f,
+                               !hasRepo ? Color(255, 100, 106, 120) : (hov ? Color(255, 138, 184, 248) : Color(255, 206, 214, 228)));
+            }
+
+            // Per-game Bug Report / Issues button
+            {
+                float bx = leftX + 470.f, bw = 90.f;
+                DrawButton(g, bx, by, bw, bh, L"", 500 + (int)i, hasRepo,
+                           Color(255, 28, 32, 40), Color(255, 50, 34, 40), Color(140, 68, 52, 58));
+                bool hov = hasRepo && (hoverAction == 500 + (int)i);
+                DrawBugIcon(g, bx + 16.f, by + bh * 0.5f, 6.8f,
+                            !hasRepo ? Color(255, 100, 106, 120) : (hov ? Color(255, 232, 132, 140) : Color(255, 198, 178, 186)));
+                DrawTextBox(g, Tr(L"反馈 Bug", L"回報 Bug", L"Bug"), RectF(bx + 24.f, by, bw - 28.f, bh),
+                            !hasRepo ? Color(255, 106, 112, 126) : (hov ? Color(255, 242, 210, 214) : Color(255, 206, 214, 228)),
+                            fontTiny, StringAlignmentCenter, StringAlignmentCenter);
+            }
         }
         g.ResetClip();
 
@@ -836,25 +932,25 @@ public:
         if (maxScrollY > 0.f) {
             float sbH = std::max(36.f, listH * (listH / (listH + maxScrollY)));
             float sbY = listTop + (listH - sbH) * (scrollY / maxScrollY);
-            FillRound(g, leftX + leftW + 4.f, sbY, 4.f, sbH, 2.f, Color(160, 139, 108, 255));
+            FillRound(g, leftX + leftW + 4.f, sbY, 4.f, sbH, 2.f, Color(150, 82, 96, 122));
         }
 
         // ---- Right Column: Global Controls, Hotkeys, Live Logs ----
         const float rx = px + 610.f;
         const float rw = 332.f;
 
-        // Card 1: Global Control (y = py + 74, h = 212)
+        // Card 1: Global Control
         float c1y = py + 74.f;
         float c1h = elevationSuggested.load() && !IsElevated() ? 242.f : 204.f;
-        FillRound(g, rx, c1y, rw, c1h, 10.f, Color(255, 24, 27, 38));
-        DrawRound(g, rx, c1y, rw, c1h, 10.f, Color(75, 152, 130, 255), 1.f);
+        FillRound(g, rx, c1y, rw, c1h, 10.f, Color(255, 23, 26, 33));
+        DrawRound(g, rx, c1y, rw, c1h, 10.f, Color(160, 37, 42, 53), 1.f);
         DrawTextBox(g, Tr(L"快捷总控", L"快捷總控", L"Quick Actions"),
-                    RectF(rx + 16.f, c1y + 10.f, rw - 32.f, 24.f), Color(255, 198, 178, 255), fontBody);
+                    RectF(rx + 16.f, c1y + 10.f, rw - 32.f, 24.f), Color(255, 168, 179, 199), fontBody);
 
         DrawButton(g, rx + 16.f, c1y + 42.f, rw - 32.f, 42.f,
                    Tr(L"智能一键注入运行中游戏", L"智慧一鍵注入運行中遊戲", L"Smart Inject Running Game"),
                    10, true,
-                   Color(255, 128, 96, 246), Color(255, 150, 120, 255), Color(230, 192, 175, 255));
+                   Color(255, 58, 96, 174), Color(255, 74, 118, 206), Color(200, 124, 168, 245));
 
         // Auto-watch toggle row
         {
@@ -862,16 +958,16 @@ public:
             float th = 40.f;
             hits.push_back(HitRect{ RectF(rx + 16.f, ty, rw - 32.f, th), 11, true });
             bool hov = (hoverAction == 11);
-            FillRound(g, rx + 16.f, ty, rw - 32.f, th, 8.f, hov ? Color(255, 34, 38, 54) : Color(255, 20, 22, 32));
+            FillRound(g, rx + 16.f, ty, rw - 32.f, th, 8.f, hov ? Color(255, 36, 41, 52) : Color(255, 28, 32, 40));
             DrawRound(g, rx + 16.f, ty, rw - 32.f, th, 8.f,
-                      cfg.autoWatch ? Color(170, 139, 108, 255) : Color(70, 120, 126, 150), 1.f);
+                      cfg.autoWatch ? Color(170, 91, 141, 239) : Color(130, 48, 55, 69), 1.f);
             DrawTextBox(g, Tr(L"后台自动守候注入", L"背景自動守候注入", L"Auto-Watch & Inject"),
-                        RectF(rx + 28.f, ty, rw - 110.f, th), Color(255, 236, 238, 252), fontSmall);
+                        RectF(rx + 28.f, ty, rw - 110.f, th), Color(255, 218, 224, 236), fontSmall);
 
             // Pill switch
             float sx = rx + rw - 72.f, sy = ty + 8.f;
-            FillRound(g, sx, sy, 44.f, 24.f, 12.f, cfg.autoWatch ? Color(255, 139, 108, 255) : Color(255, 58, 62, 78));
-            SolidBrush knob(Color(255, 255, 255, 255));
+            FillRound(g, sx, sy, 44.f, 24.f, 12.f, cfg.autoWatch ? Color(255, 91, 141, 239) : Color(255, 51, 58, 72));
+            SolidBrush knob(Color(255, 240, 244, 250));
             g.FillEllipse(&knob, cfg.autoWatch ? sx + 23.f : sx + 3.f, sy + 3.f, 18.f, 18.f);
         }
 
@@ -880,45 +976,63 @@ public:
         DrawButton(g, rx + 16.f, c1y + 148.f, rw - 32.f, 40.f,
                    Tr(L"全部安全卸载", L"全部安全卸載", L"Unload All Active Mods"),
                    12, anyInjected,
-                   Color(255, 102, 38, 52), Color(255, 138, 48, 66), Color(180, 235, 105, 125));
+                   Color(255, 62, 32, 38), Color(255, 86, 42, 50), Color(170, 198, 96, 108));
 
         if (elevationSuggested.load() && !IsElevated()) {
             DrawButton(g, rx + 16.f, c1y + 196.f, rw - 32.f, 34.f,
                        Tr(L"以管理员权限重启 (修复 err=5)", L"以管理員權限重啟 (修復 err=5)", L"Restart as Admin (Fix err=5)"),
                        14, true,
-                       Color(255, 120, 78, 24), Color(255, 154, 100, 32), Color(210, 255, 188, 76),
-                       Color(255, 255, 240, 210), fontSmall);
+                       Color(255, 76, 56, 26), Color(255, 102, 74, 34), Color(180, 214, 164, 86),
+                       Color(255, 240, 224, 190), fontSmall);
         }
 
-        // Card 2: Hotkeys & Notes
+        // Card 2: Hotkeys, GitHub & Bug Report
         float c2y = c1y + c1h + 12.f;
-        float c2h = 98.f;
-        FillRound(g, rx, c2y, rw, c2h, 10.f, Color(255, 24, 27, 38));
-        DrawRound(g, rx, c2y, rw, c2h, 10.f, Color(65, 152, 130, 255), 1.f);
+        float c2h = 132.f;
+        FillRound(g, rx, c2y, rw, c2h, 10.f, Color(255, 23, 26, 33));
+        DrawRound(g, rx, c2y, rw, c2h, 10.f, Color(160, 37, 42, 53), 1.f);
         DrawTextBox(g, Tr(L"游戏内快捷键", L"遊戲內快捷鍵", L"In-Game Hotkeys"),
-                    RectF(rx + 16.f, c2y + 8.f, rw - 32.f, 22.f), Color(255, 198, 178, 255), fontSmall);
+                    RectF(rx + 16.f, c2y + 8.f, rw - 32.f, 22.f), Color(255, 168, 179, 199), fontSmall);
         DrawTextBox(g, Tr(L"INSERT   显示 / 隐藏修改器菜单", L"INSERT   顯示 / 隱藏修改器選單", L"INSERT   Toggle In-Game Menu"),
-                    RectF(rx + 16.f, c2y + 34.f, rw - 32.f, 20.f), Color(255, 230, 234, 250), fontTiny);
+                    RectF(rx + 16.f, c2y + 32.f, rw - 32.f, 20.f), Color(255, 206, 214, 228), fontTiny);
         DrawTextBox(g, Tr(L"END      安全卸载并还原全部游戏修改", L"END      安全卸載並還原全部遊戲修改", L"END      Safe Unload & Restore All"),
-                    RectF(rx + 16.f, c2y + 54.f, rw - 32.f, 20.f), Color(255, 230, 234, 250), fontTiny);
+                    RectF(rx + 16.f, c2y + 52.f, rw - 32.f, 20.f), Color(255, 206, 214, 228), fontTiny);
         DrawTextBox(g, Tr(L"各游戏配置独立保存在 LocalAppData", L"各遊戲設定獨立保存在 LocalAppData", L"Per-game config.ini kept isolated"),
-                    RectF(rx + 16.f, c2y + 74.f, rw - 32.f, 18.f), Color(255, 148, 156, 182), fontTiny);
+                    RectF(rx + 16.f, c2y + 72.f, rw - 32.f, 18.f), Color(255, 134, 143, 162), fontTiny);
+        // ModHub GitHub Repo & Bug Report buttons
+        {
+            float by2 = c2y + 94.f, bh2 = 30.f, bw2 = (rw - 40.f) * 0.5f;
+            DrawButton(g, rx + 16.f, by2, bw2, bh2, L"", 16, true,
+                       Color(255, 28, 32, 40), Color(255, 40, 46, 58), Color(140, 52, 60, 74));
+            bool h16 = (hoverAction == 16);
+            DrawGitHubIcon(g, rx + 32.f, by2 + bh2 * 0.5f, 7.5f, h16 ? Color(255, 138, 184, 248) : Color(255, 206, 214, 228));
+            DrawTextBox(g, Tr(L"ModHub 仓库", L"ModHub 倉庫", L"ModHub Repo"), RectF(rx + 42.f, by2, bw2 - 30.f, bh2),
+                        h16 ? Color(255, 138, 184, 248) : Color(255, 206, 214, 228), fontTiny, StringAlignmentCenter, StringAlignmentCenter);
+
+            float bx2 = rx + 16.f + bw2 + 8.f;
+            DrawButton(g, bx2, by2, bw2, bh2, L"", 17, true,
+                       Color(255, 28, 32, 40), Color(255, 50, 34, 40), Color(140, 68, 52, 58));
+            bool h17 = (hoverAction == 17);
+            DrawBugIcon(g, bx2 + 16.f, by2 + bh2 * 0.5f, 6.2f, h17 ? Color(255, 232, 132, 140) : Color(255, 198, 178, 186));
+            DrawTextBox(g, Tr(L"提交 Bug / 反馈", L"提交 Bug / 回饋", L"Report Bug"), RectF(bx2 + 24.f, by2, bw2 - 28.f, bh2),
+                        h17 ? Color(255, 242, 210, 214) : Color(255, 206, 214, 228), fontTiny, StringAlignmentCenter, StringAlignmentCenter);
+        }
 
         // Card 3: Live Logs
         float c3y = c2y + c2h + 12.f;
         float c3h = (py + ph - 16.f) - c3y;
-        FillRound(g, rx, c3y, rw, c3h, 10.f, Color(255, 24, 27, 38));
-        DrawRound(g, rx, c3y, rw, c3h, 10.f, Color(65, 152, 130, 255), 1.f);
+        FillRound(g, rx, c3y, rw, c3h, 10.f, Color(255, 23, 26, 33));
+        DrawRound(g, rx, c3y, rw, c3h, 10.f, Color(160, 37, 42, 53), 1.f);
         DrawTextBox(g, Tr(L"实时运行日志", L"即時運行日誌", L"Activity Log"),
-                    RectF(rx + 16.f, c3y + 8.f, 200.f, 22.f), Color(255, 198, 178, 255), fontSmall);
+                    RectF(rx + 16.f, c3y + 8.f, 200.f, 22.f), Color(255, 168, 179, 199), fontSmall);
         DrawButton(g, rx + rw - 68.f, c3y + 6.f, 54.f, 24.f,
                    Tr(L"清空", L"清空", L"Clear"), 13, !snapLogs.empty(),
-                   Color(255, 34, 38, 52), Color(255, 50, 56, 76), Color(95, 130, 140, 170),
-                   Color(255, 210, 214, 232), fontTiny);
+                   Color(255, 30, 34, 43), Color(255, 42, 48, 60), Color(130, 50, 57, 72),
+                   Color(255, 182, 190, 206), fontTiny);
 
         float boxY = c3y + 34.f;
         float boxH = c3h - 44.f;
-        FillRound(g, rx + 12.f, boxY, rw - 24.f, boxH, 7.f, Color(255, 16, 18, 27));
+        FillRound(g, rx + 12.f, boxY, rw - 24.f, boxH, 7.f, Color(255, 16, 18, 24));
         g.SetClip(RectF(rx + 14.f, boxY + 4.f, rw - 28.f, boxH - 8.f));
         float lyPos = boxY + 6.f;
         const float logTextW = rw - 36.f;
@@ -928,10 +1042,10 @@ public:
         logSf.SetTrimming(StringTrimmingEllipsisCharacter);
         for (size_t i = 0; i < snapLogs.size() && lyPos + 16.f <= boxY + boxH - 4.f; ++i) {
             const auto& lg = snapLogs[i];
-            Color lc = (lg.level == 1) ? Color(255, 108, 240, 172)
-                     : (lg.level == 2) ? Color(255, 255, 198, 96)
-                     : (lg.level == 3) ? Color(255, 255, 118, 132)
-                                       : Color(255, 188, 196, 222);
+            Color lc = (lg.level == 1) ? Color(255, 114, 214, 166)
+                     : (lg.level == 2) ? Color(255, 232, 194, 128)
+                     : (lg.level == 3) ? Color(255, 232, 132, 140)
+                                       : Color(255, 164, 174, 194);
             std::wstring line = L"[" + lg.timeStr + L"] " + lg.text;
             RectF bound{};
             g.MeasureString(line.c_str(), -1, fontTiny, RectF(0.f, 0.f, logTextW, 40.f), &logSf, &bound);
@@ -943,8 +1057,8 @@ public:
         }
         g.ResetClip();
 
-        // Outer luminous border
-        DrawRound(g, px, py, pw, ph, 12.f, Color(165, 152, 130, 255), 1.5f);
+        // Outer subtle hairline border
+        DrawRound(g, px, py, pw, ph, 12.f, Color(195, 42, 47, 58), 1.f);
 
         // Present layered window
         POINT ptSrc{ 0, 0 };

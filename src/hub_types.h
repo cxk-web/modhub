@@ -49,6 +49,7 @@ struct GameEntry {
     std::wstring unloadEvent;
     std::wstring configSubdir;
     std::wstring launchArgs;
+    std::wstring repoUrl;
     std::wstring tagsSc;
     std::wstring tagsTc;
     std::wstring tagsEn;

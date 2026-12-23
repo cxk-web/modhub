@@ -147,6 +147,7 @@ inline bool ParseGameObject(const std::string& s, size_t& i, const std::wstring&
         else if (key == "unloadEvent") readWStr(g.unloadEvent);
         else if (key == "configSubdir") readWStr(g.configSubdir);
         else if (key == "launchArgs") readWStr(g.launchArgs);
+        else if (key == "repoUrl") readWStr(g.repoUrl);
         else if (key == "tags_sc") readWStr(g.tagsSc);
         else if (key == "tags_tc") readWStr(g.tagsTc);
         else if (key == "tags_en") readWStr(g.tagsEn);

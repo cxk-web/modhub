@@ -39,7 +39,7 @@ RUNTIME_KEYS = (
     "id", "name_sc", "name_tc", "name_en",
     "modName", "version", "engine", "exeName",
     "windowClass", "overlayClass", "aliveMutex", "unloadEvent",
-    "configSubdir", "launchArgs",
+    "configSubdir", "launchArgs", "repoUrl",
     "tags_sc", "tags_tc", "tags_en", "dllFile",
 )
 
