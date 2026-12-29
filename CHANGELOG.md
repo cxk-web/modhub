@@ -1,5 +1,10 @@
 # Changelog — ModHub
 
+## [v1.5.1] - 2026-12-29 — 全游戏 Steam 热更巡检与双游戏同步适配
+- **同步内置 `DeadSectorMod v1.9.1 (CL-18352)`**：全量适配 `DEAD SECTOR Demo` `2026-12-25` Steam 更新（BuildID `27651381`，`159,331,328 B`），重定位全部 6 个全局 RVA、38 个原生函数 RVA、8 组内联挂钩序言字节与 `ZCharacter / ZCharacterMovementComponent / ZGameState / ZWeaponComponent / ZEnemy (sz=0xA260)` 结构偏移，实机注入与安全卸载验证通过。
+- **同步内置 `ProbablyStolenMod v1.4.5`**：全量审计并适配《深空当铺：可能是偷的》Steam 热更（BuildID `27617545`，`Assembly-CSharp.dll` `5,493,504 B`），核验全部 `71` 类 / `198` 字段 / `170` 方法签名，并修复 `StoreUIManager.SetTypewriterSpeed()` 0 参调用与 `dialogSpeed` 无损还原。
+- **巡检确认 `MortuusMod v3.8.0`（BuildID `27561373`）与 `DeadZoneMod v1.1.0`（BuildID `26786248`）零版本漂移**，全部 4 款载荷通过 `tools/build.py --check-fresh` 零漂移门禁与 SHA-256 双向校验。
+
 ## [v1.5.0] - 2026-12-23 — 全系列柔光深炭护眼新 UI · 免费开源与反馈入口 · 同步两大游戏热更适配
 - **全系列升级柔光深炭 · 低饱和冰蓝灰护眼新 UI**：`ModHub` 大厅与全部 4 款内置修改器统一告别高饱和紫青霓虹，升级为中性深炭面板（`#111318` / `#171A21` / `#1E222B`）、冷静石墨标题栏、低眩光文字层级（`#E6EAF2` / `#9AA3B5`）与克制冰蓝强调色（`#5B8DEF` / `#8AB8F8`）。
 - **统一免费开源标签与 GitHub / Bug 反馈入口**：大厅左侧栏、全部 4 张游戏卡片操作行（由 `games.json` 的 `repoUrl` 数据驱动）、右侧面板及 4 款游戏内菜单均新增「免费开源 · 严禁倒卖」胶囊、矢量 GitHub 仓库按钮与「反馈 Bug」直达 GitHub Issues 按钮。

@@ -1,6 +1,6 @@
 {
   "hubName": "ModHub",
-  "hubVersion": "1.5.0",
+  "hubVersion": "1.5.1",
   "updateRepo": "cxk-web/modhub",
   "updateAsset": "ModHub.exe",
   "games": [
@@ -10,7 +10,7 @@
       "name_tc": "DEAD SECTOR Demo",
       "name_en": "DEAD SECTOR Demo",
       "modName": "DeadSectorMod",
-      "version": "v1.9.0 (CL-18352)",
+      "version": "v1.9.1 (CL-18352)",
       "engine": "UE5",
       "exeName": "DeadSectorDemo-Win64-Shipping.exe",
       "windowClass": "UnrealWindow",
@@ -135,7 +135,7 @@
       "name_tc": "深空當鋪：可能是偷的",
       "name_en": "Probably Stolen",
       "modName": "ProbablyStolenMod",
-      "version": "v1.4.4",
+      "version": "v1.4.5",
       "engine": "Unity Mono",
       "exeName": "Probably Stolen.exe",
       "windowClass": "UnityWndClass",
